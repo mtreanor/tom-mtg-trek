@@ -263,7 +263,11 @@ export default function App() {
                   </td>
                   <td>
                     <button className="card-name" onClick={() => setSelectedId(card.id)}>{card.name}</button>
-                    <span className="mobile-meta mono">#{card.number}</span>
+                    <span className="mobile-meta">
+                      <span className="mono">#{card.number}</span>
+                      {card.series && <span className="meta-sep" aria-hidden="true">·</span>}
+                      {card.series}
+                    </span>
                   </td>
                   <td className="col-rarity"><span className={`rarity-badge r-${slug(card.rarity)}`}>{card.rarity}</span></td>
                   <td className="col-number mono">{card.number}</td>

@@ -102,6 +102,7 @@ table.cards { width: 100%; border-collapse: collapse; }
 .empty { text-align: center; color: var(--muted); padding: 28px; }
 
 .mobile-meta { display: none; }
+.meta-sep { margin: 0 6px; }
 
 @media (max-width: 760px) {
   .col-series, .col-number { display: none; }

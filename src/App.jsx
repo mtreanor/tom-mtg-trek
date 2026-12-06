@@ -13,8 +13,24 @@ const SORTS = {
   owned: (a, b) => Number(b.owned) - Number(a.owned) || a.row - b.row,
   name: (a, b) => naturalCompare(a.name, b.name),
   rarity: (a, b) => rarityRank(a.rarity) - rarityRank(b.rarity) || naturalCompare(a.name, b.name),
-  number: (a, b) => naturalCompare(a.number, b.number),
+  number: (a, b) => numberKey(a.number) - numberKey(b.number) || naturalCompare(a.number, b.number) || naturalCompare(a.series, b.series),
   series: (a, b) => naturalCompare(a.series, b.series) || a.row - b.row,
+};
+
+// Numeric part of a card number: "01 /54" -> 1, "M0001" -> 1, "1701D" -> 1701.
+// Cards without a number sort last.
+function numberKey(n) {
+  const m = /\d+/.exec(n || '');
+  return m ? parseInt(m[0], 10) : Number.MAX_SAFE_INTEGER;
+}
+
+const SORT_LABELS = {
+  sheet: 'Sheet order',
+  number: 'Card #',
+  name: 'Name',
+  rarity: 'Rarity',
+  series: 'Series',
+  owned: 'Owned first',
 };
 
 function rarityRank(r) {
@@ -191,6 +207,25 @@ export default function App() {
               {o[0].toUpperCase() + o.slice(1)}
             </button>
           ))}
+        </div>
+        <div className="sort-control">
+          <select
+            value={sort.key}
+            onChange={(e) => setSort({ key: e.target.value, dir: 1 })}
+            aria-label="Sort by"
+          >
+            {Object.entries(SORT_LABELS).map(([k, label]) => (
+              <option key={k} value={k}>Sort: {label}</option>
+            ))}
+          </select>
+          <button
+            className="dir"
+            onClick={() => setSort((s) => ({ ...s, dir: -s.dir }))}
+            aria-label={sort.dir === 1 ? 'Ascending; switch to descending' : 'Descending; switch to ascending'}
+            title={sort.dir === 1 ? 'Ascending' : 'Descending'}
+          >
+            {sort.dir === 1 ? '↑' : '↓'}
+          </button>
         </div>
         <span className="count">{visible.length} shown</span>
       </section>

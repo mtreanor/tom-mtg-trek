@@ -15,6 +15,22 @@ export default function CardModal({ card, canEdit, pending, onUpdate, onClose, t
     if (dialog && !dialog.open) dialog.showModal();
   }, []);
 
+  // Add a history entry while the card is open, so the phone's back
+  // gesture/button closes the card instead of leaving the site.
+  useEffect(() => {
+    if (!window.history.state?.cardModal) window.history.pushState({ cardModal: true }, '');
+    const onPop = () => { if (dialogRef.current?.open) dialogRef.current.close(); };
+    window.addEventListener('popstate', onPop);
+    return () => window.removeEventListener('popstate', onPop);
+  }, []);
+
+  const close = () => dialogRef.current?.close();
+  const handleClose = () => {
+    // Closed by a button, Escape or backdrop: drop the history entry we added.
+    if (window.history.state?.cardModal) window.history.back();
+    onClose();
+  };
+
   useEffect(() => {
     let cancelled = false;
     setState({ status: 'loading', data: null, error: '' });
@@ -37,15 +53,15 @@ export default function CardModal({ card, canEdit, pending, onUpdate, onClose, t
     <dialog
       ref={dialogRef}
       className="modal"
-      onClose={onClose}
+      onClose={handleClose}
       onCancel={(e) => {
         // Let Escape in a price field revert the field instead of closing.
         if (document.activeElement?.tagName === 'INPUT') e.preventDefault();
       }}
-      onClick={(e) => { if (e.target === dialogRef.current) dialogRef.current.close(); }}
+      onClick={(e) => { if (e.target === dialogRef.current) close(); }}
     >
       <div className="modal-body">
-        <button className="close" aria-label="Close" onClick={() => dialogRef.current.close()}>×</button>
+        <button className="close" aria-label="Close" onClick={close}>×</button>
 
         <div className="modal-image">
           {state.status === 'loading' && <div className="image-placeholder">Loading…</div>}
@@ -122,6 +138,9 @@ export default function CardModal({ card, canEdit, pending, onUpdate, onClose, t
             </section>
           )}
         </div>
+      </div>
+      <div className="modal-footer">
+        <button className="close-bar" onClick={close}>Close</button>
       </div>
       {toasts}
     </dialog>

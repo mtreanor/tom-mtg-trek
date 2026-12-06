@@ -75,6 +75,7 @@ export function scryfallId(card) {
     case 'SDS':
       return { set: 'sds', number: firstInt(raw) };
     case 'TRC':
+      if (card.rarity === 'Token' || raw.includes('//')) return { set: 'ttrc', number: firstInt(raw) };
       return { set: 'trc', number: firstInt(raw) };
     default:
       return { set: code.toLowerCase(), number: raw };

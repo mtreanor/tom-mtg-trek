@@ -1,0 +1,280 @@
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { loadSheet, saveField } from './sheet.js';
+import { Toggle } from './controls.jsx';
+import CardModal, { slug } from './CardModal.jsx';
+
+const TOKEN_KEY = 'mtg-trek-token';
+const RARITY_ORDER = ['Common', 'Uncommon', 'Rare', 'Mythic Rare', 'Special', 'Basic Land', 'Token'];
+
+const naturalCompare = new Intl.Collator(undefined, { numeric: true, sensitivity: 'base' }).compare;
+
+const SORTS = {
+  sheet: (a, b) => a.row - b.row,
+  owned: (a, b) => Number(b.owned) - Number(a.owned) || a.row - b.row,
+  name: (a, b) => naturalCompare(a.name, b.name),
+  rarity: (a, b) => rarityRank(a.rarity) - rarityRank(b.rarity) || naturalCompare(a.name, b.name),
+  number: (a, b) => naturalCompare(a.number, b.number),
+  series: (a, b) => naturalCompare(a.series, b.series) || a.row - b.row,
+};
+
+function rarityRank(r) {
+  const i = RARITY_ORDER.indexOf(r);
+  return i === -1 ? RARITY_ORDER.length : i;
+}
+
+export default function App() {
+  const [sheet, setSheet] = useState({ status: 'loading', cards: [], columns: null, headers: [], readOnly: true, error: '' });
+  const [token, setToken] = useState(() => localStorage.getItem(TOKEN_KEY) || '');
+  const [showUnlock, setShowUnlock] = useState(false);
+  const [search, setSearch] = useState('');
+  const [series, setSeries] = useState('');
+  const [rarity, setRarity] = useState('');
+  const [ownership, setOwnership] = useState('all');
+  const [sort, setSort] = useState({ key: 'sheet', dir: 1 });
+  const [selectedId, setSelectedId] = useState(null);
+  const [pending, setPending] = useState(() => new Set());
+  const [toasts, setToasts] = useState([]);
+  const toastId = useRef(0);
+
+  const toast = useCallback((message, kind = 'error') => {
+    const id = ++toastId.current;
+    setToasts((t) => [...t, { id, message, kind }]);
+    setTimeout(() => setToasts((t) => t.filter((x) => x.id !== id)), 5000);
+  }, []);
+
+  const reload = useCallback(async () => {
+    setSheet((s) => ({ ...s, status: s.cards.length ? 'refreshing' : 'loading', error: '' }));
+    try {
+      const result = await loadSheet();
+      setSheet({ status: 'ready', error: '', ...result });
+    } catch (err) {
+      setSheet((s) => ({ ...s, status: 'error', error: err.message }));
+    }
+  }, []);
+
+  useEffect(() => { reload(); }, [reload]);
+
+  const canEdit = !sheet.readOnly && Boolean(token);
+
+  const setCardField = (id, key, value) =>
+    setSheet((s) => ({ ...s, cards: s.cards.map((c) => (c.id === id ? { ...c, [key]: value } : c)) }));
+
+  const updateCard = useCallback(async (card, key, value) => {
+    if (sheet.readOnly) {
+      toast('Read-only: add the Apps Script URL to src/config.js to enable editing.');
+      return;
+    }
+    if (!token) {
+      setShowUnlock(true);
+      return;
+    }
+    const pendingKey = `${card.id}:${key}`;
+    const previous = card[key];
+    setCardField(card.id, key, value);
+    setPending((p) => new Set(p).add(pendingKey));
+    try {
+      await saveField({ card, key, value, token, columns: sheet.columns, headers: sheet.headers });
+    } catch (err) {
+      setCardField(card.id, key, previous);
+      if (/invalid token/i.test(err.message)) {
+        localStorage.removeItem(TOKEN_KEY);
+        setToken('');
+        setShowUnlock(true);
+        toast('That token was rejected. Enter it again.');
+      } else {
+        toast(`Couldn't save ${card.name}: ${err.message}`);
+      }
+    } finally {
+      setPending((p) => {
+        const next = new Set(p);
+        next.delete(pendingKey);
+        return next;
+      });
+    }
+  }, [sheet.readOnly, sheet.columns, sheet.headers, token, toast]);
+
+  const seriesOptions = useMemo(
+    () => [...new Set(sheet.cards.map((c) => c.series))].filter(Boolean).sort(naturalCompare),
+    [sheet.cards],
+  );
+  const rarityOptions = useMemo(
+    () => [...new Set(sheet.cards.map((c) => c.rarity))].filter(Boolean).sort((a, b) => rarityRank(a) - rarityRank(b)),
+    [sheet.cards],
+  );
+
+  const visible = useMemo(() => {
+    const q = search.trim().toLowerCase();
+    const list = sheet.cards.filter((c) =>
+      (!q || c.name.toLowerCase().includes(q) || c.number.toLowerCase().includes(q)) &&
+      (!series || c.series === series) &&
+      (!rarity || c.rarity === rarity) &&
+      (ownership === 'all' || (ownership === 'owned' ? c.owned : !c.owned)),
+    );
+    const cmp = SORTS[sort.key];
+    return list.sort((a, b) => cmp(a, b) * sort.dir);
+  }, [sheet.cards, search, series, rarity, ownership, sort]);
+
+  const ownedCount = sheet.cards.filter((c) => c.owned).length;
+  const total = sheet.cards.length;
+  const selected = sheet.cards.find((c) => c.id === selectedId) || null;
+
+  const toastList = (
+    <div className="toasts" aria-live="polite">
+      {toasts.map((t) => <div key={t.id} className={`toast ${t.kind}`}>{t.message}</div>)}
+    </div>
+  );
+
+  const sortBy = (key) =>
+    setSort((s) => (s.key === key ? { key, dir: -s.dir } : { key, dir: 1 }));
+
+  const SortHeader = ({ k, children, className }) => (
+    <th className={className} aria-sort={sort.key === k ? (sort.dir === 1 ? 'ascending' : 'descending') : 'none'}>
+      <button className="sort" onClick={() => sortBy(k)}>
+        {children}
+        <span className="sort-arrow">{sort.key === k ? (sort.dir === 1 ? '▲' : '▼') : ''}</span>
+      </button>
+    </th>
+  );
+
+  return (
+    <div className="app">
+      <header className="topbar">
+        <div className="brand">
+          <span className="logo" aria-hidden="true">🖖</span>
+          <div>
+            <h1>Star Trek MTG Collection</h1>
+            <p className="subtitle">
+              {sheet.status === 'loading' ? 'Loading sheet…' : `${ownedCount} of ${total} owned`}
+              {total > 0 && <span className="progress"><span style={{ width: `${(ownedCount / total) * 100}%` }} /></span>}
+            </p>
+          </div>
+        </div>
+        <div className="actions">
+          <button className="ghost" onClick={reload} disabled={sheet.status === 'loading' || sheet.status === 'refreshing'}>
+            {sheet.status === 'refreshing' ? 'Refreshing…' : '↻ Refresh'}
+          </button>
+          {sheet.status === 'loading' ? null : sheet.readOnly ? (
+            <span className="badge" title="Add the Apps Script URL to src/config.js to enable editing">Read-only</span>
+          ) : token ? (
+            <button className="ghost" onClick={() => { localStorage.removeItem(TOKEN_KEY); setToken(''); }}>🔓 Lock</button>
+          ) : (
+            <button className="primary" onClick={() => setShowUnlock((v) => !v)}>🔒 Unlock editing</button>
+          )}
+          {showUnlock && !token && !sheet.readOnly && (
+            <UnlockForm
+              onCancel={() => setShowUnlock(false)}
+              onSave={(t) => { localStorage.setItem(TOKEN_KEY, t); setToken(t); setShowUnlock(false); }}
+            />
+          )}
+        </div>
+      </header>
+
+      <section className="filters">
+        <input
+          type="search"
+          placeholder="Search name or number…"
+          value={search}
+          onChange={(e) => setSearch(e.target.value)}
+          aria-label="Search"
+        />
+        <select value={series} onChange={(e) => setSeries(e.target.value)} aria-label="Series">
+          <option value="">All series</option>
+          {seriesOptions.map((s) => <option key={s}>{s}</option>)}
+        </select>
+        <select value={rarity} onChange={(e) => setRarity(e.target.value)} aria-label="Rarity">
+          <option value="">All rarities</option>
+          {rarityOptions.map((r) => <option key={r}>{r}</option>)}
+        </select>
+        <div className="segmented" role="group" aria-label="Ownership">
+          {['all', 'owned', 'missing'].map((o) => (
+            <button key={o} className={ownership === o ? 'active' : ''} onClick={() => setOwnership(o)}>
+              {o[0].toUpperCase() + o.slice(1)}
+            </button>
+          ))}
+        </div>
+        <span className="count">{visible.length} shown</span>
+      </section>
+
+      {sheet.status === 'error' && (
+        <div className="notice error">
+          Couldn't load the sheet: {sheet.error} <button className="ghost" onClick={reload}>Try again</button>
+        </div>
+      )}
+
+      {sheet.status === 'loading' ? (
+        <div className="notice">Loading cards…</div>
+      ) : (
+        <div className="table-wrap">
+          <table className="cards">
+            <thead>
+              <tr>
+                <SortHeader k="owned" className="col-owned">Have</SortHeader>
+                <SortHeader k="name">Name</SortHeader>
+                <SortHeader k="rarity" className="col-rarity">Rarity</SortHeader>
+                <SortHeader k="number" className="col-number">Card #</SortHeader>
+                <SortHeader k="series" className="col-series">Series</SortHeader>
+              </tr>
+            </thead>
+            <tbody>
+              {visible.map((card) => (
+                <tr key={card.id} className={card.owned ? 'owned' : ''}>
+                  <td className="col-owned">
+                    <Toggle
+                      checked={card.owned}
+                      label={`${card.owned ? 'Owned' : 'Not owned'}: ${card.name}`}
+                      pending={pending.has(`${card.id}:owned`)}
+                      onChange={(v) => updateCard(card, 'owned', v)}
+                    />
+                  </td>
+                  <td>
+                    <button className="card-name" onClick={() => setSelectedId(card.id)}>{card.name}</button>
+                    <span className="mobile-meta mono">#{card.number}</span>
+                  </td>
+                  <td className="col-rarity"><span className={`rarity-badge r-${slug(card.rarity)}`}>{card.rarity}</span></td>
+                  <td className="col-number mono">{card.number}</td>
+                  <td className="col-series">{card.series}</td>
+                </tr>
+              ))}
+              {visible.length === 0 && (
+                <tr><td colSpan={5} className="empty">No cards match these filters.</td></tr>
+              )}
+            </tbody>
+          </table>
+        </div>
+      )}
+
+      {selected && (
+        <CardModal
+          toasts={toastList}
+          key={selected.id}
+          card={selected}
+          canEdit={canEdit}
+          pending={pending}
+          onUpdate={updateCard}
+          onClose={() => setSelectedId(null)}
+        />
+      )}
+
+      {/* A modal dialog sits above everything, so toasts render inside it while it's open. */}
+      {!selected && toastList}
+    </div>
+  );
+}
+
+function UnlockForm({ onSave, onCancel }) {
+  const [value, setValue] = useState('');
+  return (
+    <form
+      className="unlock"
+      onSubmit={(e) => { e.preventDefault(); if (value.trim()) onSave(value.trim()); }}
+    >
+      <label htmlFor="token">Edit token</label>
+      <input id="token" type="password" autoFocus value={value} onChange={(e) => setValue(e.target.value)} autoComplete="off" />
+      <p className="hint">The TOKEN script property. Saved in this browser only.</p>
+      <div className="row">
+        <button type="button" className="ghost" onClick={onCancel}>Cancel</button>
+        <button type="submit" className="primary">Unlock</button>
+      </div>
+    </form>
+  );
+}

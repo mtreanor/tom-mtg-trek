@@ -20,8 +20,8 @@ export const COLLECTIONS = [
   {
     slug: 'mike',
     title: "Mike's Star Trek Collection",
-    sheetId: '',
-    appsScriptUrl: '',
+    sheetId: '1mYV1PcKnsvyF24qsbmNS71oksAT8k8koae_vGPCdzJY',
+    appsScriptUrl: 'https://script.google.com/macros/s/AKfycbwxGWnTT1e9UMLNPBmWWI3ZY-Iy6r0VtnVoiUBq2S6lpEbPX4SrbBWCO3Qjk2G8MMPOAw/exec',
   },
 ];
 

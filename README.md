@@ -29,6 +29,25 @@ and runs read-only.
 3. Add an entry to `COLLECTIONS` in `src/collections.js` with a `slug` (the URL name),
    `title`, `sheetId` (from the sheet's URL) and `appsScriptUrl`, then push.
 
+### Several collections in one spreadsheet
+
+A collection can also be a **tab** in an existing spreadsheet: give its entry a `tab`
+(the tab's exact name) and reuse that spreadsheet's `sheetId` and `appsScriptUrl`.
+This needs the current `apps-script/Code.gs`, which serves the tab named in the request.
+(An older script ignores it; the app then refuses to load rather than show the wrong tab.)
+
+### Building a checklist for a set
+
+`scripts/build-set-csv.mjs` writes every card of one or more sets, from Scryfall, as a
+CSV in the sheet's column layout:
+
+```bash
+node scripts/build-set-csv.mjs exports/tmnt.csv tmt tmc pza atmt ttmt ttmc ftmc
+```
+
+Import it with **File → Import → Upload → Insert new sheet(s)**, rename the tab, then
+select the first four columns' data and choose **Insert → Checkbox**.
+
 Each collection has its own `TOKEN`, stored separately in the browser, so one person's
 password doesn't unlock another's sheet. The script runs as whoever deploys it, and they
 need edit access to that sheet.

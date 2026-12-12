@@ -87,17 +87,25 @@ function parseCsv(text) {
   return rows;
 }
 
-export async function loadSheet({ appsScriptUrl, sheetId }) {
+export async function loadSheet({ appsScriptUrl, sheetId, tab }) {
   if (appsScriptUrl) {
-    const res = await fetch(appsScriptUrl);
+    const url = tab ? `${appsScriptUrl}?${new URLSearchParams({ sheet: tab })}` : appsScriptUrl;
+    const res = await fetch(url);
     if (!res.ok) throw new Error(`Apps Script returned HTTP ${res.status}`);
     const data = await res.json();
     if (!data.ok) throw new Error(data.error || 'Apps Script error');
+    // An Apps Script from before tabs were supported ignores ?sheet= and returns
+    // the first tab; refuse it rather than show (and edit) the wrong list.
+    if (tab && data.sheet !== tab) {
+      throw new Error(`Got tab "${data.sheet}" instead of "${tab}". Update the sheet's Apps Script to the latest apps-script/Code.gs and deploy a new version.`);
+    }
     return { ...toCards(data.headers, data.rows, data.firstRow), readOnly: false };
   }
   // Fallback: public CSV export of the first tab (read-only).
   if (!sheetId) throw new Error('This collection has no sheet configured yet.');
-  const url = `https://docs.google.com/spreadsheets/d/${sheetId}/export?format=csv`;
+  const url = tab
+    ? `https://docs.google.com/spreadsheets/d/${sheetId}/gviz/tq?${new URLSearchParams({ tqx: 'out:csv', sheet: tab })}`
+    : `https://docs.google.com/spreadsheets/d/${sheetId}/export?format=csv`;
   const res = await fetch(url);
   if (!res.ok) throw new Error(`Could not load the sheet (HTTP ${res.status})`);
   const [headers, ...rows] = parseCsv(await res.text());
@@ -115,6 +123,7 @@ export async function saveField({ collection, card, key, value, token, columns, 
     headers: { 'Content-Type': 'text/plain;charset=utf-8' },
     body: JSON.stringify({
       token,
+      sheet: collection.tab || undefined,
       row: card.row,
       column: index + 1,
       header: String(headers[index]),

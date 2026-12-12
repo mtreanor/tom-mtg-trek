@@ -1,10 +1,13 @@
 /**
  * Web app API for the collection sheet.
  *
- * GET  <exec url>            -> { ok, sheet, headers, firstRow, rows }
+ * GET  <exec url>[?sheet=<tab>] -> { ok, sheet, headers, firstRow, rows }
  * POST <exec url>  (body is JSON sent as text/plain)
- *      { token, row, column, header, name, value }
- *                            -> { ok, row, column, value }
+ *      { token, sheet?, row, column, header, name, value }
+ *                               -> { ok, row, column, value }
+ *
+ * `sheet` picks a tab by name, so one spreadsheet can hold several
+ * collections (one per tab). Without it, the default tab below is used.
  *
  * Setup:
  *   1. Project Settings -> Script properties -> add TOKEN = <a password you choose>
@@ -13,15 +16,16 @@
  *   3. Copy the /exec URL into the collection's appsScriptUrl in src/collections.js.
  */
 
-// Name of the tab to serve. Leave empty to use the first tab.
+// Default tab when a request names none. Leave empty to use the first tab.
 const SHEET_NAME = '';
 const HEADER_ROW = 1;
 const NAME_HEADER = 'Name';
 
-function getSheet_() {
+function getSheet_(name) {
   const ss = SpreadsheetApp.getActiveSpreadsheet();
-  const sheet = SHEET_NAME ? ss.getSheetByName(SHEET_NAME) : ss.getSheets()[0];
-  if (!sheet) throw new Error('Sheet not found: ' + SHEET_NAME);
+  const wanted = name || SHEET_NAME;
+  const sheet = wanted ? ss.getSheetByName(wanted) : ss.getSheets()[0];
+  if (!sheet) throw new Error('No tab named "' + wanted + '" in this spreadsheet');
   return sheet;
 }
 
@@ -30,9 +34,9 @@ function json_(obj) {
     .setMimeType(ContentService.MimeType.JSON);
 }
 
-function doGet() {
+function doGet(e) {
   try {
-    const sheet = getSheet_();
+    const sheet = getSheet_(e && e.parameter && e.parameter.sheet);
     const lastRow = sheet.getLastRow();
     const lastCol = sheet.getLastColumn();
     const headers = sheet.getRange(HEADER_ROW, 1, 1, lastCol).getValues()[0];
@@ -61,7 +65,7 @@ function doPost(e) {
     if (!Number.isInteger(column) || column < 1) throw new Error('Bad column');
 
     lock.waitLock(10000);
-    const sheet = getSheet_();
+    const sheet = getSheet_(body.sheet);
     const lastCol = sheet.getLastColumn();
     if (row > sheet.getLastRow() || column > lastCol) throw new Error('Out of range');
 

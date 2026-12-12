@@ -78,7 +78,7 @@ function Home({ unknownSlug }) {
     <div className="app">
       <header className="topbar">
         <div className="brand">
-          <span className="logo" aria-hidden="true">🖖</span>
+          <span className="logo" aria-hidden="true">🃏</span>
           <h1>MTG Collections</h1>
         </div>
       </header>
@@ -87,7 +87,7 @@ function Home({ unknownSlug }) {
         {COLLECTIONS.map((c) => (
           <li key={c.slug}>
             <a href={`#/${c.slug}`}>
-              <strong>{c.title}</strong>
+              <strong>{c.icon ? `${c.icon} ` : ''}{c.title}</strong>
               <span>{isConfigured(c) ? `#/${c.slug}` : 'Not set up yet'}</span>
             </a>
           </li>
@@ -102,7 +102,7 @@ function NotSetUp({ collection }) {
     <div className="app">
       <header className="topbar">
         <div className="brand">
-          <a className="logo" href="#/" aria-label="All collections">🖖</a>
+          <a className="logo" href="#/" aria-label="All collections">{collection.icon || '🃏'}</a>
           <h1>{collection.title}</h1>
         </div>
       </header>
@@ -233,7 +233,7 @@ function CollectionView({ collection }) {
     <div className="app">
       <header className="topbar">
         <div className="brand">
-          <a className="logo" href="#/" aria-label="All collections" title="All collections">🖖</a>
+          <a className="logo" href="#/" aria-label="All collections" title="All collections">{collection.icon || '🃏'}</a>
           <div>
             <h1>{collection.title}</h1>
             <p className="subtitle">
@@ -246,7 +246,7 @@ function CollectionView({ collection }) {
           <button className="ghost" onClick={reload} disabled={sheet.status === 'loading' || sheet.status === 'refreshing'}>
             {sheet.status === 'refreshing' ? 'Refreshing…' : '↻ Refresh'}
           </button>
-          {sheet.status === 'loading' ? null : sheet.readOnly ? (
+          {sheet.status === 'loading' || (sheet.status === 'error' && !total) ? null : sheet.readOnly ? (
             <span className="badge" title="Add this collection's Apps Script URL in src/collections.js to enable editing">Read-only</span>
           ) : token ? (
             <button className="ghost" onClick={() => { localStorage.removeItem(TOKEN_KEY); setToken(''); }}>🔓 Lock</button>
@@ -315,7 +315,7 @@ function CollectionView({ collection }) {
 
       {sheet.status === 'loading' ? (
         <div className="notice">Loading cards…</div>
-      ) : (
+      ) : sheet.status === 'error' && !total ? null : (
         <div className="table-wrap">
           <table className="cards">
             <thead>

@@ -1,5 +1,3 @@
-import { APPS_SCRIPT_URL, SHEET_ID } from './config.js';
-
 // Maps app fields to sheet headers. `occurrence` picks between duplicate
 // header names (the sheet has two "Foil" columns: checkbox, then price).
 export const FIELDS = {
@@ -89,28 +87,30 @@ function parseCsv(text) {
   return rows;
 }
 
-export async function loadSheet() {
-  if (APPS_SCRIPT_URL) {
-    const res = await fetch(APPS_SCRIPT_URL);
+export async function loadSheet({ appsScriptUrl, sheetId }) {
+  if (appsScriptUrl) {
+    const res = await fetch(appsScriptUrl);
     if (!res.ok) throw new Error(`Apps Script returned HTTP ${res.status}`);
     const data = await res.json();
     if (!data.ok) throw new Error(data.error || 'Apps Script error');
     return { ...toCards(data.headers, data.rows, data.firstRow), readOnly: false };
   }
   // Fallback: public CSV export of the first tab (read-only).
-  const url = `https://docs.google.com/spreadsheets/d/${SHEET_ID}/export?format=csv`;
+  if (!sheetId) throw new Error('This collection has no sheet configured yet.');
+  const url = `https://docs.google.com/spreadsheets/d/${sheetId}/export?format=csv`;
   const res = await fetch(url);
   if (!res.ok) throw new Error(`Could not load the sheet (HTTP ${res.status})`);
   const [headers, ...rows] = parseCsv(await res.text());
   return { ...toCards(headers, rows, 2), readOnly: true };
 }
 
-export async function saveField({ card, key, value, token, columns, headers }) {
-  if (!APPS_SCRIPT_URL) throw new Error('Editing needs the Apps Script URL in src/config.js.');
+export async function saveField({ collection, card, key, value, token, columns, headers }) {
+  const url = collection.appsScriptUrl;
+  if (!url) throw new Error('Editing needs this collection\'s Apps Script URL in src/collections.js.');
   const index = columns[key];
   if (index === undefined || index < 0) throw new Error(`No column for ${key}`);
   // text/plain avoids a CORS preflight, which Apps Script can't answer.
-  const res = await fetch(APPS_SCRIPT_URL, {
+  const res = await fetch(url, {
     method: 'POST',
     headers: { 'Content-Type': 'text/plain;charset=utf-8' },
     body: JSON.stringify({

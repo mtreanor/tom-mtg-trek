@@ -10,7 +10,7 @@
  *   1. Project Settings -> Script properties -> add TOKEN = <a password you choose>
  *   2. Deploy -> New deployment -> Web app
  *        Execute as: Me    Who has access: Anyone
- *   3. Copy the /exec URL into src/config.js in the app.
+ *   3. Copy the /exec URL into the collection's appsScriptUrl in src/collections.js.
  */
 
 // Name of the tab to serve. Leave empty to use the first tab.

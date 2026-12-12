@@ -1,9 +1,19 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { loadSheet, saveField } from './sheet.js';
+import { COLLECTIONS, findCollection, isConfigured } from './collections.js';
 import { Toggle } from './controls.jsx';
 import CardModal, { slug } from './CardModal.jsx';
 
-const TOKEN_KEY = 'mtg-trek-token';
+// Edit tokens are stored per collection, so each sheet keeps its own password.
+const tokenKey = (slug) => `mtg-token:${slug}`;
+
+// Before collections existed, the single (Tom's) sheet stored its token here.
+const LEGACY_TOKEN_KEY = 'mtg-trek-token';
+const legacy = localStorage.getItem(LEGACY_TOKEN_KEY);
+if (legacy !== null) {
+  if (!localStorage.getItem(tokenKey('tom'))) localStorage.setItem(tokenKey('tom'), legacy);
+  localStorage.removeItem(LEGACY_TOKEN_KEY);
+}
 const RARITY_ORDER = ['Common', 'Uncommon', 'Rare', 'Mythic Rare', 'Special', 'Basic Land', 'Token'];
 
 const naturalCompare = new Intl.Collator(undefined, { numeric: true, sensitivity: 'base' }).compare;
@@ -38,7 +48,74 @@ function rarityRank(r) {
   return i === -1 ? RARITY_ORDER.length : i;
 }
 
+function slugFromHash() {
+  return decodeURIComponent(window.location.hash.replace(/^#\/?/, '').split('/')[0] || '').toLowerCase();
+}
+
 export default function App() {
+  const [slugInUrl, setSlugInUrl] = useState(slugFromHash);
+
+  useEffect(() => {
+    const onHash = () => setSlugInUrl(slugFromHash());
+    window.addEventListener('hashchange', onHash);
+    return () => window.removeEventListener('hashchange', onHash);
+  }, []);
+
+  const collection = slugInUrl ? findCollection(slugInUrl) : null;
+
+  useEffect(() => {
+    document.title = collection ? collection.title : 'MTG Collections';
+  }, [collection]);
+
+  if (!collection) return <Home unknownSlug={slugInUrl} />;
+  if (!isConfigured(collection)) return <NotSetUp collection={collection} />;
+  // key: switching collections starts from a fresh view (filters, token, data).
+  return <CollectionView key={collection.slug} collection={collection} />;
+}
+
+function Home({ unknownSlug }) {
+  return (
+    <div className="app">
+      <header className="topbar">
+        <div className="brand">
+          <span className="logo" aria-hidden="true">🖖</span>
+          <h1>MTG Collections</h1>
+        </div>
+      </header>
+      {unknownSlug && <div className="notice error">No collection called “{unknownSlug}”.</div>}
+      <ul className="collection-list">
+        {COLLECTIONS.map((c) => (
+          <li key={c.slug}>
+            <a href={`#/${c.slug}`}>
+              <strong>{c.title}</strong>
+              <span>{isConfigured(c) ? `#/${c.slug}` : 'Not set up yet'}</span>
+            </a>
+          </li>
+        ))}
+      </ul>
+    </div>
+  );
+}
+
+function NotSetUp({ collection }) {
+  return (
+    <div className="app">
+      <header className="topbar">
+        <div className="brand">
+          <a className="logo" href="#/" aria-label="All collections">🖖</a>
+          <h1>{collection.title}</h1>
+        </div>
+      </header>
+      <div className="notice">
+        This collection isn't connected to a sheet yet. Add its <code>sheetId</code> and{' '}
+        <code>appsScriptUrl</code> in <code>src/collections.js</code>.
+      </div>
+    </div>
+  );
+}
+
+function CollectionView({ collection }) {
+  const TOKEN_KEY = tokenKey(collection.slug);
   const [sheet, setSheet] = useState({ status: 'loading', cards: [], columns: null, headers: [], readOnly: true, error: '' });
   const [token, setToken] = useState(() => localStorage.getItem(TOKEN_KEY) || '');
   const [showUnlock, setShowUnlock] = useState(false);
@@ -61,12 +138,12 @@ export default function App() {
   const reload = useCallback(async () => {
     setSheet((s) => ({ ...s, status: s.cards.length ? 'refreshing' : 'loading', error: '' }));
     try {
-      const result = await loadSheet();
+      const result = await loadSheet(collection);
       setSheet({ status: 'ready', error: '', ...result });
     } catch (err) {
       setSheet((s) => ({ ...s, status: 'error', error: err.message }));
     }
-  }, []);
+  }, [collection]);
 
   useEffect(() => { reload(); }, [reload]);
 
@@ -77,7 +154,7 @@ export default function App() {
 
   const updateCard = useCallback(async (card, key, value) => {
     if (sheet.readOnly) {
-      toast('Read-only: add the Apps Script URL to src/config.js to enable editing.');
+      toast('Read-only: add this collection\'s Apps Script URL in src/collections.js to enable editing.');
       return;
     }
     if (!token) {
@@ -89,7 +166,7 @@ export default function App() {
     setCardField(card.id, key, value);
     setPending((p) => new Set(p).add(pendingKey));
     try {
-      await saveField({ card, key, value, token, columns: sheet.columns, headers: sheet.headers });
+      await saveField({ collection, card, key, value, token, columns: sheet.columns, headers: sheet.headers });
     } catch (err) {
       setCardField(card.id, key, previous);
       if (/invalid token/i.test(err.message)) {
@@ -107,7 +184,7 @@ export default function App() {
         return next;
       });
     }
-  }, [sheet.readOnly, sheet.columns, sheet.headers, token, toast]);
+  }, [collection, TOKEN_KEY, sheet.readOnly, sheet.columns, sheet.headers, token, toast]);
 
   const seriesOptions = useMemo(
     () => [...new Set(sheet.cards.map((c) => c.series))].filter(Boolean).sort(naturalCompare),
@@ -156,9 +233,9 @@ export default function App() {
     <div className="app">
       <header className="topbar">
         <div className="brand">
-          <span className="logo" aria-hidden="true">🖖</span>
+          <a className="logo" href="#/" aria-label="All collections" title="All collections">🖖</a>
           <div>
-            <h1>Star Trek MTG Collection</h1>
+            <h1>{collection.title}</h1>
             <p className="subtitle">
               {sheet.status === 'loading' ? 'Loading sheet…' : `${ownedCount} of ${total} owned`}
               {total > 0 && <span className="progress"><span style={{ width: `${(ownedCount / total) * 100}%` }} /></span>}
@@ -170,7 +247,7 @@ export default function App() {
             {sheet.status === 'refreshing' ? 'Refreshing…' : '↻ Refresh'}
           </button>
           {sheet.status === 'loading' ? null : sheet.readOnly ? (
-            <span className="badge" title="Add the Apps Script URL to src/config.js to enable editing">Read-only</span>
+            <span className="badge" title="Add this collection's Apps Script URL in src/collections.js to enable editing">Read-only</span>
           ) : token ? (
             <button className="ghost" onClick={() => { localStorage.removeItem(TOKEN_KEY); setToken(''); }}>🔓 Lock</button>
           ) : (

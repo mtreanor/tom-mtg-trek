@@ -1,9 +1,15 @@
-# Star Trek MTG Collection
+# MTG Collections
 
-A React front end for a Google Sheet that tracks a Magic: The Gathering Star Trek collection.
-The sheet is the database: the app reads it and writes changes back through a small
-Google Apps Script web app. Card images and details come from [Scryfall](https://scryfall.com/docs/api).
-Hosted free on GitHub Pages.
+A React front end for Google Sheets that track Magic: The Gathering collections.
+Each sheet is a database: the app reads it and writes changes back through a small
+Google Apps Script web app bound to that sheet. Card images and details come from
+[Scryfall](https://scryfall.com/docs/api). Hosted free on GitHub Pages.
+
+Each collection has its own URL, listed in [`src/collections.js`](src/collections.js):
+
+- `https://mtreanor.com/tom-mtg-trek/#/tom`
+- `https://mtreanor.com/tom-mtg-trek/#/mike`
+- `https://mtreanor.com/tom-mtg-trek/` lists them all
 
 ```
 React app (GitHub Pages)
@@ -12,8 +18,20 @@ React app (GitHub Pages)
   └─ GET  → Scryfall    → card image and details
 ```
 
-Until the Apps Script URL is set in `src/config.js`, the app loads the sheet's public CSV
-export and runs read-only.
+A collection with a `sheetId` but no `appsScriptUrl` loads the sheet's public CSV export
+and runs read-only.
+
+## Adding a collection
+
+1. Copy an existing sheet (**File → Make a copy**). This keeps the header row and the
+   Apps Script. Replace the rows with your cards; keep the headers exactly as they are.
+2. In the copy, do steps 3–7 below (set its own `TOKEN`, deploy, copy the `/exec` URL).
+3. Add an entry to `COLLECTIONS` in `src/collections.js` with a `slug` (the URL name),
+   `title`, `sheetId` (from the sheet's URL) and `appsScriptUrl`, then push.
+
+Each collection has its own `TOKEN`, stored separately in the browser, so one person's
+password doesn't unlock another's sheet. The script runs as whoever deploys it, and they
+need edit access to that sheet.
 
 ## 1. Set up the Apps Script (in Google Sheets)
 
@@ -24,7 +42,7 @@ export and runs read-only.
 4. **Deploy → New deployment → Web app**. Execute as **Me**, Who has access **Anyone**. Deploy.
 5. Authorize when asked. On "Google hasn't verified this app", choose
    **Advanced → Go to (project) (unsafe) → Allow** (it's your own script).
-6. Copy the **Web app URL** (ends in `/exec`) into `APPS_SCRIPT_URL` in `src/config.js`.
+6. Copy the **Web app URL** (ends in `/exec`) into that collection's `appsScriptUrl` in `src/collections.js`.
 7. Check it: opening the URL in a browser should show JSON starting with `{"ok":true`.
 
 After changing the script later: **Deploy → Manage deployments → ✏️ → Version: New version → Deploy**
@@ -71,6 +89,9 @@ but renaming a header requires updating `FIELDS` in `src/sheet.js`.
 
 ## Scryfall matching
 
-Series codes map to Scryfall sets: TRK → `trk` (tokens → `ttrk`), ASTRK → `atrk`,
-SDS → `sds`, TRC → `trc`. Card numbers are normalized (`01 /54` → `1`, `M0001` → `1`,
-`08 // 26` → `8`). If a lookup misses, the app falls back to a fuzzy name search.
+The code in parentheses at the end of **Series** is the Scryfall set code, so
+"Star Trek (TRK)" → `trk` and "Foundations (FDN)" → `fdn`. Tokens (rarity `Token`, or a
+`//` number) use the set's token set: `ttrk`, `tfdn`. Card numbers are normalized
+(`01 /54` → `1`, `M0001` → `1`, `08 // 26` → `8`). The Star Trek art series is the one
+special case: ASTRK → `atrk`, with its unnumbered Commander art cards in `atrc`.
+If a lookup misses, the app falls back to a fuzzy name search.

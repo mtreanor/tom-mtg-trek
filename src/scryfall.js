@@ -63,23 +63,28 @@ export function scryfallId(card) {
     const m = /\d+/.exec(s);
     return m ? String(parseInt(m[0], 10)) : '';
   };
-  switch (code) {
-    case 'TRK':
-      if (card.rarity === 'Token' || raw.includes('//')) return { set: 'ttrk', number: firstInt(raw) };
-      return { set: 'trk', number: raw.replace(/^0+(?=\d)/, '') };
-    case 'ASTRK':
-      // Numbered art cards are the main set's (atrk); the unnumbered ones in the
-      // sheet are from the Commander art series (atrc).
-      if (/\d/.test(raw)) return { set: 'atrk', number: firstInt(raw) };
-      return { set: 'atrc', number: ATRC_NUMBERS[cleanName(card.name)] || '' };
-    case 'SDS':
-      return { set: 'sds', number: firstInt(raw) };
-    case 'TRC':
-      if (card.rarity === 'Token' || raw.includes('//')) return { set: 'ttrc', number: firstInt(raw) };
-      return { set: 'trc', number: firstInt(raw) };
-    default:
-      return { set: code.toLowerCase(), number: raw };
+  // Star Trek's art series is split across two Scryfall sets.
+  if (code === 'ASTRK') {
+    // Numbered art cards are the main set's (atrk); the unnumbered ones in the
+    // sheet are from the Commander art series (atrc).
+    if (/\d/.test(raw)) return { set: 'atrk', number: firstInt(raw) };
+    return { set: 'atrc', number: ATRC_NUMBERS[cleanName(card.name)] || '' };
   }
+
+  // Any other set: the code in parentheses is the Scryfall set code, and a
+  // set's tokens live in "t" + code (e.g. FDN -> fdn, tokens -> tfdn).
+  const set = code.toLowerCase();
+  if (card.rarity === 'Token' || raw.includes('//')) return { set: `t${set}`, number: firstInt(raw) };
+  return { set, number: normalizeNumber(raw) };
+}
+
+// "01 /54" -> "1", "M0001" -> "1", "007" -> "7", "1701D" -> "1701D", "12a" -> "12a"
+function normalizeNumber(raw) {
+  if (raw.includes('/') || /^[A-Za-z]+\d+$/.test(raw)) {
+    const m = /\d+/.exec(raw);
+    return m ? String(parseInt(m[0], 10)) : '';
+  }
+  return raw.replace(/^0+(?=\d)/, '');
 }
 
 // "Officer (0008) // Treasure Double-Sided Token" -> "Officer"

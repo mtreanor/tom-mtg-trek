@@ -43,6 +43,13 @@ h1 { margin: 0; font-size: 1.45rem; letter-spacing: .01em; }
 .progress { display: inline-block; width: 140px; height: 6px; border-radius: 99px; background: var(--line); overflow: hidden; }
 .progress span { display: block; height: 100%; background: linear-gradient(90deg, var(--accent-2), var(--accent)); }
 a.logo { text-decoration: none; }
+.set-buttons { display: flex; gap: 8px; flex-wrap: wrap; margin: -6px 0 16px; }
+.set-buttons a {
+  display: inline-flex; align-items: center; gap: 6px; padding: 7px 14px; border-radius: 99px;
+  border: 1px solid var(--line); background: var(--panel); color: var(--muted); text-decoration: none; font-weight: 500;
+}
+.set-buttons a:hover { color: var(--text); border-color: var(--muted); }
+.set-buttons a.active { background: var(--accent); border-color: var(--accent); color: #1b1404; }
 .collection-list { list-style: none; padding: 0; margin: 0; display: grid; gap: 12px; max-width: 520px; }
 .collection-list a {
   display: flex; justify-content: space-between; align-items: center; gap: 12px;

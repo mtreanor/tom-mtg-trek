@@ -1,7 +1,8 @@
 /**
  * Web app API for the collection sheet.
  *
- * GET  <exec url>[?sheet=<tab>] -> { ok, sheet, headers, firstRow, rows }
+ * GET  <exec url>[?sheet=<tab>] -> { ok, sheet, headers, firstRow, rows, tabs }
+ * GET  <exec url>?list=1         -> { ok, tabs }   (names of all tabs)
  * POST <exec url>  (body is JSON sent as text/plain)
  *      { token, sheet?, row, column, header, name, value }
  *                               -> { ok, row, column, value }
@@ -13,7 +14,7 @@
  *   1. Project Settings -> Script properties -> add TOKEN = <a password you choose>
  *   2. Deploy -> New deployment -> Web app
  *        Execute as: Me    Who has access: Anyone
- *   3. Copy the /exec URL into the collection's appsScriptUrl in src/collections.js.
+ *   3. Copy the /exec URL into the person's appsScriptUrl in src/collections.js.
  */
 
 // Default tab when a request names none. Leave empty to use the first tab.
@@ -29,14 +30,20 @@ function getSheet_(name) {
   return sheet;
 }
 
+function tabNames_() {
+  return SpreadsheetApp.getActiveSpreadsheet().getSheets().map(function (s) { return s.getName(); });
+}
+
 function json_(obj) {
   return ContentService.createTextOutput(JSON.stringify(obj))
     .setMimeType(ContentService.MimeType.JSON);
 }
 
 function doGet(e) {
+  const params = (e && e.parameter) || {};
   try {
-    const sheet = getSheet_(e && e.parameter && e.parameter.sheet);
+    if (params.list) return json_({ ok: true, tabs: tabNames_() });
+    const sheet = getSheet_(params.sheet);
     const lastRow = sheet.getLastRow();
     const lastCol = sheet.getLastColumn();
     const headers = sheet.getRange(HEADER_ROW, 1, 1, lastCol).getValues()[0];
@@ -44,9 +51,11 @@ function doGet(e) {
     const rows = lastRow >= firstRow
       ? sheet.getRange(firstRow, 1, lastRow - HEADER_ROW, lastCol).getValues()
       : [];
-    return json_({ ok: true, sheet: sheet.getName(), headers, firstRow, rows });
+    return json_({ ok: true, sheet: sheet.getName(), headers, firstRow, rows, tabs: tabNames_() });
   } catch (err) {
-    return json_({ ok: false, error: String(err && err.message || err) });
+    let tabs = null;
+    try { tabs = tabNames_(); } catch (_) {}
+    return json_({ ok: false, error: String(err && err.message || err), tabs });
   }
 }
 

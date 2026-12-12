@@ -5,11 +5,20 @@ Each sheet is a database: the app reads it and writes changes back through a sma
 Google Apps Script web app bound to that sheet. Card images and details come from
 [Scryfall](https://scryfall.com/docs/api). Hosted free on GitHub Pages.
 
-Each collection has its own URL, listed in [`src/collections.js`](src/collections.js):
+Each person has one spreadsheet, and each card set is a tab in it. People and the
+supported sets are listed in [`src/collections.js`](src/collections.js):
 
-- `https://mtreanor.com/tom-mtg-trek/#/tom`
-- `https://mtreanor.com/tom-mtg-trek/#/mike`
-- `https://mtreanor.com/tom-mtg-trek/` lists them all
+- `https://mtreanor.com/tom-mtg-trek/#/mike` opens Mike's first available set
+- `https://mtreanor.com/tom-mtg-trek/#/mike/startrek` and `#/mike/tmnt` open a set directly
+- `https://mtreanor.com/tom-mtg-trek/` lists everyone
+
+A row of buttons at the top switches between the person's sets. A set's button only
+appears if the spreadsheet has a tab with that set's exact name (case doesn't matter):
+
+| Set | Tab name |
+|---|---|
+| Star Trek | `startrek` |
+| TMNT | `tmnt` |
 
 ```
 React app (GitHub Pages)
@@ -18,39 +27,38 @@ React app (GitHub Pages)
   └─ GET  → Scryfall    → card image and details
 ```
 
-A collection with a `sheetId` but no `appsScriptUrl` loads the sheet's public CSV export
-and runs read-only.
+## Adding a person
 
-## Adding a collection
-
-1. Copy an existing sheet (**File → Make a copy**). This keeps the header row and the
-   Apps Script. Replace the rows with your cards; keep the headers exactly as they are.
+1. Copy an existing spreadsheet (**File → Make a copy**). This keeps the header rows and
+   the Apps Script. Keep the tab names (`startrek`, `tmnt`) and the header row exactly
+   as they are; delete tabs for sets the person doesn't collect.
 2. In the copy, do steps 3–7 below (set its own `TOKEN`, deploy, copy the `/exec` URL).
-3. Add an entry to `COLLECTIONS` in `src/collections.js` with a `slug` (the URL name),
-   `title`, `sheetId` (from the sheet's URL) and `appsScriptUrl`, then push.
+3. Add an entry to `PEOPLE` in `src/collections.js` with a `slug` (the URL name),
+   `name`, `sheetId` (from the sheet's URL) and `appsScriptUrl`, then push.
 
-### Several collections in one spreadsheet
+Each person has their own `TOKEN`, stored separately in the browser, so one person's
+password doesn't unlock another's spreadsheet. The script runs as whoever deploys it, and
+they need edit access to that spreadsheet.
 
-A collection can also be a **tab** in an existing spreadsheet: give its entry a `tab`
-(the tab's exact name) and reuse that spreadsheet's `sheetId` and `appsScriptUrl`.
-This needs the current `apps-script/Code.gs`, which serves the tab named in the request.
-(An older script ignores it; the app then refuses to load rather than show the wrong tab.)
+## Adding a set
 
-### Building a checklist for a set
+1. Add an entry to `SETS` in `src/collections.js`: a `key` (used in the URL), the `tab`
+   name, a `label` and an `icon`.
+2. Build the card list. `scripts/build-set-csv.mjs` writes every card of one or more
+   Scryfall sets as a CSV in the sheet's column layout:
 
-`scripts/build-set-csv.mjs` writes every card of one or more sets, from Scryfall, as a
-CSV in the sheet's column layout:
+   ```bash
+   node scripts/build-set-csv.mjs exports/tmnt.csv tmt tmc pza atmt ttmt ttmc ftmc
+   ```
 
-```bash
-node scripts/build-set-csv.mjs exports/tmnt.csv tmt tmc pza atmt ttmt ttmc ftmc
-```
+3. In each spreadsheet that should have the set: **File → Import → Upload → Insert new
+   sheet(s)**, rename the new tab to the set's `tab` name, then select the first four
+   columns' data and choose **Insert → Checkbox**.
 
-Import it with **File → Import → Upload → Insert new sheet(s)**, rename the tab, then
-select the first four columns' data and choose **Insert → Checkbox**.
-
-Each collection has its own `TOKEN`, stored separately in the browser, so one person's
-password doesn't unlock another's sheet. The script runs as whoever deploys it, and they
-need edit access to that sheet.
+The spreadsheet's Apps Script must be the current `apps-script/Code.gs`, which lists the
+tabs and serves the one named in each request. An older script only exposes its first
+tab: the site then shows just that tab's set (if it's named like one), and refuses to
+load any other rather than show the wrong list.
 
 ## 1. Set up the Apps Script (in Google Sheets)
 
@@ -61,7 +69,7 @@ need edit access to that sheet.
 4. **Deploy → New deployment → Web app**. Execute as **Me**, Who has access **Anyone**. Deploy.
 5. Authorize when asked. On "Google hasn't verified this app", choose
    **Advanced → Go to (project) (unsafe) → Allow** (it's your own script).
-6. Copy the **Web app URL** (ends in `/exec`) into that collection's `appsScriptUrl` in `src/collections.js`.
+6. Copy the **Web app URL** (ends in `/exec`) into that person's `appsScriptUrl` in `src/collections.js`.
 7. Check it: opening the URL in a browser should show JSON starting with `{"ok":true`.
 
 After changing the script later: **Deploy → Manage deployments → ✏️ → Version: New version → Deploy**

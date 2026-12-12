@@ -1,10 +1,10 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { loadSheet, saveField } from './sheet.js';
-import { COLLECTIONS, findCollection, isConfigured } from './collections.js';
+import { listTabs, loadSheet, saveField } from './sheet.js';
+import { PEOPLE, SETS, collectionFor, findPerson, findSet, setsInTabs } from './collections.js';
 import { Toggle } from './controls.jsx';
 import CardModal, { slug } from './CardModal.jsx';
 
-// Edit tokens are stored per collection, so each sheet keeps its own password.
+// Edit tokens are stored per person (one spreadsheet, one password).
 const tokenKey = (slug) => `mtg-token:${slug}`;
 
 // Before collections existed, the single (Tom's) sheet stored its token here.
@@ -48,28 +48,52 @@ function rarityRank(r) {
   return i === -1 ? RARITY_ORDER.length : i;
 }
 
-function slugFromHash() {
-  return decodeURIComponent(window.location.hash.replace(/^#\/?/, '').split('/')[0] || '').toLowerCase();
+function routeFromHash() {
+  const [person = '', set = ''] = decodeURIComponent(window.location.hash.replace(/^#\/?/, ''))
+    .toLowerCase().split('/');
+  return { personSlug: person, setKey: set };
 }
 
+// Tab names seen per person, so the set buttons stay put while switching sets.
+const tabsCache = new Map();
+
 export default function App() {
-  const [slugInUrl, setSlugInUrl] = useState(slugFromHash);
+  const [route, setRoute] = useState(routeFromHash);
 
   useEffect(() => {
-    const onHash = () => setSlugInUrl(slugFromHash());
+    const onHash = () => setRoute(routeFromHash());
     window.addEventListener('hashchange', onHash);
     return () => window.removeEventListener('hashchange', onHash);
   }, []);
 
-  const collection = slugInUrl ? findCollection(slugInUrl) : null;
+  const { personSlug, setKey } = route;
+  const person = findPerson(personSlug);
+  const set = setKey ? findSet(setKey) : null;
+
+  // Old links like #/mike-tmnt -> #/mike/tmnt
+  const legacy = !person && /^([a-z0-9]+)-([a-z0-9]+)$/.exec(personSlug);
+  const legacyTarget = legacy && findPerson(legacy[1]) && findSet(legacy[2]) ? `#/${legacy[1]}/${legacy[2]}` : null;
+  useEffect(() => {
+    if (legacyTarget) window.location.replace(legacyTarget);
+  }, [legacyTarget]);
+
+  const collection = useMemo(() => (person && set ? collectionFor(person, set) : null), [person, set]);
 
   useEffect(() => {
-    document.title = collection ? collection.title : 'MTG Collections';
-  }, [collection]);
+    document.title = collection ? collection.title : person ? `${person.name}'s Collections` : 'MTG Collections';
+  }, [collection, person]);
 
-  if (!collection) return <Home unknownSlug={slugInUrl} />;
-  if (!isConfigured(collection)) return <NotSetUp collection={collection} />;
-  // key: switching collections starts from a fresh view (filters, token, data).
+  if (legacyTarget) return null;
+  if (!person) return <Home unknownSlug={personSlug} />;
+  if (!setKey) return <PersonLanding person={person} />;
+  if (!set) {
+    return (
+      <PersonShell person={person} title={`${person.name}'s Collections`}>
+        <div className="notice error">The site doesn't support a set called “{setKey}”.</div>
+      </PersonShell>
+    );
+  }
+  // key: switching sets starts from a fresh view (filters, data).
   return <CollectionView key={collection.slug} collection={collection} />;
 }
 
@@ -82,13 +106,13 @@ function Home({ unknownSlug }) {
           <h1>MTG Collections</h1>
         </div>
       </header>
-      {unknownSlug && <div className="notice error">No collection called “{unknownSlug}”.</div>}
+      {unknownSlug && <div className="notice error">No one called “{unknownSlug}” here.</div>}
       <ul className="collection-list">
-        {COLLECTIONS.map((c) => (
-          <li key={c.slug}>
-            <a href={`#/${c.slug}`}>
-              <strong>{c.icon ? `${c.icon} ` : ''}{c.title}</strong>
-              <span>{isConfigured(c) ? `#/${c.slug}` : 'Not set up yet'}</span>
+        {PEOPLE.map((p) => (
+          <li key={p.slug}>
+            <a href={`#/${p.slug}`}>
+              <strong>{p.name}'s Collections</strong>
+              <span>#/{p.slug}</span>
             </a>
           </li>
         ))}
@@ -97,25 +121,87 @@ function Home({ unknownSlug }) {
   );
 }
 
-function NotSetUp({ collection }) {
+// Buttons for the person's sets that have a tab in their spreadsheet.
+function SetButtons({ person, tabs, current }) {
+  const sets = setsInTabs(tabs);
+  if (!sets.length) return null;
+  return (
+    <nav className="set-buttons" aria-label="Card sets">
+      {sets.map((s) => (
+        <a
+          key={s.key}
+          href={`#/${person.slug}/${s.key}`}
+          className={s.key === current ? 'active' : ''}
+          aria-current={s.key === current ? 'page' : undefined}
+        >
+          <span aria-hidden="true">{s.icon}</span> {s.label}
+        </a>
+      ))}
+    </nav>
+  );
+}
+
+function PersonShell({ person, title, tabs, children }) {
   return (
     <div className="app">
       <header className="topbar">
         <div className="brand">
-          <a className="logo" href="#/" aria-label="All collections">{collection.icon || '🃏'}</a>
-          <h1>{collection.title}</h1>
+          <a className="logo" href="#/" aria-label="Everyone's collections" title="Everyone's collections">🃏</a>
+          <h1>{title}</h1>
         </div>
       </header>
-      <div className="notice">
-        This collection isn't connected to a sheet yet. Add its <code>sheetId</code> and{' '}
-        <code>appsScriptUrl</code> in <code>src/collections.js</code>.
-      </div>
+      <SetButtons person={person} tabs={tabs ?? tabsCache.get(person.slug)} />
+      {children}
     </div>
   );
 }
 
+// #/<person>: find which sets their spreadsheet has and open the first.
+function PersonLanding({ person }) {
+  const [state, setState] = useState({ status: 'loading', tabs: tabsCache.get(person.slug) || null, error: '' });
+
+  useEffect(() => {
+    let cancelled = false;
+    listTabs(person)
+      .then((tabs) => {
+        if (cancelled) return;
+        tabsCache.set(person.slug, tabs);
+        const first = setsInTabs(tabs)[0];
+        if (first) window.location.replace(`#/${person.slug}/${first.key}`);
+        else setState({ status: 'ready', tabs, error: '' });
+      })
+      .catch((err) => !cancelled && setState({ status: 'error', tabs: null, error: err.message }));
+    return () => { cancelled = true; };
+  }, [person]);
+
+  return (
+    <PersonShell person={person} title={`${person.name}'s Collections`} tabs={state.tabs}>
+      {state.status === 'loading' && <div className="notice">Loading…</div>}
+      {state.status === 'error' && <div className="notice error">Couldn't reach {person.name}'s spreadsheet: {state.error}</div>}
+      {state.status === 'ready' && (
+        <div className="notice">
+          {person.name}'s spreadsheet has no tab for a supported set. Name a tab{' '}
+          {SETS.map((s, i) => (
+            <span key={s.key}>{i ? ' or ' : ''}<code>{s.tab}</code></span>
+          ))}
+          {state.tabs?.length ? <> (it has: {state.tabs.map((t) => `“${t}”`).join(', ')})</> : null}.
+        </div>
+      )}
+    </PersonShell>
+  );
+}
+
 function CollectionView({ collection }) {
-  const TOKEN_KEY = tokenKey(collection.slug);
+  const { person, set } = collection;
+  const TOKEN_KEY = tokenKey(person.slug);
+  const [tabs, setTabs] = useState(() => tabsCache.get(person.slug) || null);
+  // complete: the script listed every tab. Otherwise (older script) add what we saw.
+  const rememberTabs = useCallback((t, complete) => {
+    if (!t) return;
+    const known = complete ? t : [...new Set([...(tabsCache.get(person.slug) || []), ...t])];
+    tabsCache.set(person.slug, known);
+    setTabs(known);
+  }, [person.slug]);
   const [sheet, setSheet] = useState({ status: 'loading', cards: [], columns: null, headers: [], readOnly: true, error: '' });
   const [token, setToken] = useState(() => localStorage.getItem(TOKEN_KEY) || '');
   const [showUnlock, setShowUnlock] = useState(false);
@@ -139,11 +225,17 @@ function CollectionView({ collection }) {
     setSheet((s) => ({ ...s, status: s.cards.length ? 'refreshing' : 'loading', error: '' }));
     try {
       const result = await loadSheet(collection);
+      rememberTabs(result.tabs, result.tabsComplete);
       setSheet({ status: 'ready', error: '', ...result });
     } catch (err) {
-      setSheet((s) => ({ ...s, status: 'error', error: err.message }));
+      rememberTabs(err.tabs, Boolean(err.tabs && err.tabs.length > 1));
+      const missing = err.tabs && !setsInTabs(err.tabs).includes(set);
+      const message = missing
+        ? `${person.name}'s spreadsheet has no “${set.tab}” tab. Rename or add a tab called “${set.tab}”.`
+        : err.message;
+      setSheet((s) => ({ ...s, status: 'error', error: message }));
     }
-  }, [collection]);
+  }, [collection, person, set, rememberTabs]);
 
   useEffect(() => { reload(); }, [reload]);
 
@@ -154,7 +246,7 @@ function CollectionView({ collection }) {
 
   const updateCard = useCallback(async (card, key, value) => {
     if (sheet.readOnly) {
-      toast('Read-only: add this collection\'s Apps Script URL in src/collections.js to enable editing.');
+      toast('Read-only: add this person\'s Apps Script URL in src/collections.js to enable editing.');
       return;
     }
     if (!token) {
@@ -247,7 +339,7 @@ function CollectionView({ collection }) {
             {sheet.status === 'refreshing' ? 'Refreshing…' : '↻ Refresh'}
           </button>
           {sheet.status === 'loading' || (sheet.status === 'error' && !total) ? null : sheet.readOnly ? (
-            <span className="badge" title="Add this collection's Apps Script URL in src/collections.js to enable editing">Read-only</span>
+            <span className="badge" title="Add this person's Apps Script URL in src/collections.js to enable editing">Read-only</span>
           ) : token ? (
             <button className="ghost" onClick={() => { localStorage.removeItem(TOKEN_KEY); setToken(''); }}>🔓 Lock</button>
           ) : (
@@ -261,6 +353,8 @@ function CollectionView({ collection }) {
           )}
         </div>
       </header>
+
+      <SetButtons person={person} tabs={tabs} current={set.key} />
 
       <section className="filters">
         <input

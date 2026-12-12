@@ -96,7 +96,8 @@ export async function loadSheet({ appsScriptUrl, sheetId, tab }) {
     if (!data.ok) throw new Error(data.error || 'Apps Script error');
     // An Apps Script from before tabs were supported ignores ?sheet= and returns
     // the first tab; refuse it rather than show (and edit) the wrong list.
-    if (tab && data.sheet !== tab) {
+    // (Tab names are matched case-insensitively, as Google Sheets does.)
+    if (tab && String(data.sheet).toLowerCase() !== tab.toLowerCase()) {
       throw new Error(`Got tab "${data.sheet}" instead of "${tab}". Update the sheet's Apps Script to the latest apps-script/Code.gs and deploy a new version.`);
     }
     return { ...toCards(data.headers, data.rows, data.firstRow), readOnly: false };

@@ -3,6 +3,7 @@ import { listTabs, loadSheet, saveField } from './sheet.js';
 import { PEOPLE, SETS, collectionFor, findPerson, findSet, setsInTabs, wikiLink } from './collections.js';
 import { Star, Toggle } from './controls.jsx';
 import CardModal, { slug } from './CardModal.jsx';
+import DeckAnalysis from './DeckAnalysis.jsx';
 import { COLOR_KEYS, COLOR_NAMES, cardCost, cardInfo, cardType, colorLabel, colorRank, costRank, matchesColors } from './colors.js';
 import { Symbols } from './symbols.jsx';
 import { ThemeContext, ThemePicker, useTheme } from './themes.jsx';
@@ -266,6 +267,7 @@ function CollectionView({ collection }) {
     localStorage.setItem(FILTERS_KEY, JSON.stringify({ series, rarity, colors, ownership, starred: starredOnly, sort }));
   }, [FILTERS_KEY, series, rarity, colors, ownership, starredOnly, sort]);
   const [selectedId, setSelectedId] = useState(null);
+  const [showAnalysis, setShowAnalysis] = useState(false);
   const [pending, setPending] = useState(() => new Set());
   const [toasts, setToasts] = useState([]);
   const toastId = useRef(0);
@@ -453,6 +455,9 @@ function CollectionView({ collection }) {
             </button>
           </div>
         )}
+        {hasStars && sheet.status !== 'loading' && (
+          <button className="ghost analyze-button" onClick={() => setShowAnalysis(true)}>Analyze ★</button>
+        )}
         <div className="sort-control">
           <select
             value={sort.key}
@@ -552,8 +557,22 @@ function CollectionView({ collection }) {
         />
       )}
 
+      {showAnalysis && (
+        <DeckAnalysis
+          person={person}
+          tabs={tabs || [set.tab]}
+          set={set}
+          cards={sheet.cards}
+          canEdit={canEdit}
+          pending={pending}
+          onUpdate={updateCard}
+          onClose={() => setShowAnalysis(false)}
+          toasts={toastList}
+        />
+      )}
+
       {/* A modal dialog sits above everything, so toasts render inside it while it's open. */}
-      {!selected && toastList}
+      {!selected && !showAnalysis && toastList}
     </div>
   );
 }

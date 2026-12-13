@@ -63,6 +63,14 @@ they need edit access to that spreadsheet.
 
    This adds them to `src/data/colors.json`, `src/data/costs.json` and
    `src/data/types.json`; commit all three. Cards missing from them count as colorless and show no cost.
+
+   Then save what each card does (ramp, card draw, removal…) for the star analysis:
+
+   ```bash
+   node scripts/build-roles.mjs tmt tmc pza atmt ttmt ttmc ftmc
+   ```
+
+   This adds them to `src/data/roles.json`; commit it.
 4. In each spreadsheet that should have the set: **File → Import → Upload → Insert new
    sheet(s)**, rename the new tab to the set's `tab` name, then select the first four
    columns' data and choose **Insert → Checkbox**.
@@ -71,6 +79,19 @@ The spreadsheet's Apps Script must be the current `apps-script/Code.gs`, which l
 tabs and serves the one named in each request. An older script only exposes its first
 tab: the site then shows just that tab's set (if it's named like one), and refuses to
 load any other rather than show the wrong list.
+
+## Star analysis
+
+**Analyze ★** (next to the Starred filter) opens a window that gathers every starred
+card from all of the person's tabs and shows what matters for balancing a deck: card
+count against the deck size, lands against a suggested count, average mana value, the
+mana curve, card types, roles (ramp, card draw, removal, board wipes, counterspells)
+against typical targets, and colored mana symbols against the sources that make them.
+Printings of the same card share one entry. Pick a format (Commander, 60-card,
+Limited) and deck size, set how many copies of each card at the bottom, then click
+**Analyze** again. Copies, format and size are kept in the browser, per person.
+Roles come from Scryfall's community card tags (`scripts/build-roles.mjs`); the
+targets are in `src/analysis.js`.
 
 ## Themes
 

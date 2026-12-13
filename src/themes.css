@@ -34,6 +34,7 @@ html[data-theme="light"] {
   --toggle-off: #cfd4dd; --knob: #ffffff;
   --shadow: #1a20302a; --backdrop: #10141c80;
   --glow-1: #dfe7fb; --glow-2: #dff2ee;
+  --star: #d39b00;
   --r-common: #5f6673; --r-uncommon: #3c6e9c; --r-rare: #a87a10; --r-mythic: #c4501c; --r-special: #7a4bc4; --r-land: #2f8a42;
 }
 
@@ -163,6 +164,7 @@ html[data-theme="mirage"] {
   --shadow: #0000002e; --backdrop: #1a1612a6;
   --glow-1: transparent; --glow-2: transparent;
   --bg-art: radial-gradient(#00000012 1px, transparent 1.4px) 0 0 / 6px 6px;
+  --star: #b3262e;
   --r-common: #444444; --r-uncommon: #2f3f86; --r-rare: #8a6a00; --r-mythic: #b3262e; --r-special: #6a2c8a; --r-land: #2e6b2e;
 }
 html[data-theme="mirage"] .panel,

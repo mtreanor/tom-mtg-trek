@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { listTabs, loadSheet, saveField } from './sheet.js';
 import { PEOPLE, SETS, collectionFor, findPerson, findSet, setsInTabs, wikiLink } from './collections.js';
-import { Toggle } from './controls.jsx';
+import { Star, Toggle } from './controls.jsx';
 import CardModal, { slug } from './CardModal.jsx';
 import { COLOR_KEYS, COLOR_NAMES, cardInfo, colorLabel, colorRank, matchesColors } from './colors.js';
 import { Symbols } from './symbols.jsx';
@@ -29,6 +29,7 @@ const SORTS = {
   number: (a, b) => numberKey(a.number) - numberKey(b.number) || naturalCompare(a.number, b.number) || naturalCompare(a.series, b.series),
   series: (a, b) => naturalCompare(a.series, b.series) || a.row - b.row,
   color: (a, b) => (colorRank(a) - colorRank(b) || 0) || naturalCompare(a.name, b.name),
+  starred: (a, b) => Number(b.starred) - Number(a.starred) || a.row - b.row,
 };
 
 // Numeric part of a card number: "01 /54" -> 1, "M0001" -> 1, "1701D" -> 1701.
@@ -46,6 +47,7 @@ const SORT_LABELS = {
   series: 'Series',
   color: 'Color',
   owned: 'Owned first',
+  starred: 'Starred first',
 };
 
 function rarityRank(r) {
@@ -287,6 +289,8 @@ function CollectionView({ collection }) {
   useEffect(() => { reload(); }, [reload]);
 
   const canEdit = !sheet.readOnly && Boolean(token);
+  // Stars show only on tabs that have a "Starred" column.
+  const hasStars = (sheet.columns?.starred ?? -1) >= 0;
 
   const setCardField = (id, key, value) =>
     setSheet((s) => ({ ...s, cards: s.cards.map((c) => (c.id === id ? { ...c, [key]: value } : c)) }));
@@ -441,7 +445,7 @@ function CollectionView({ collection }) {
             onChange={(e) => setSort({ key: e.target.value, dir: 1 })}
             aria-label="Sort by"
           >
-            {Object.entries(SORT_LABELS).map(([k, label]) => (
+            {Object.entries(SORT_LABELS).filter(([k]) => k !== 'starred' || hasStars).map(([k, label]) => (
               <option key={k} value={k}>Sort: {label}</option>
             ))}
           </select>
@@ -471,6 +475,7 @@ function CollectionView({ collection }) {
             <thead>
               <tr>
                 <SortHeader k="owned" className="col-owned">Have</SortHeader>
+                {hasStars && <SortHeader k="starred" className="col-star"><span aria-label="Starred">★</span></SortHeader>}
                 <SortHeader k="name">Name</SortHeader>
                 <SortHeader k="color" className="col-color">Color</SortHeader>
                 <SortHeader k="rarity" className="col-rarity">Rarity</SortHeader>
@@ -489,6 +494,11 @@ function CollectionView({ collection }) {
                       onChange={(v) => updateCard(card, 'owned', v)}
                     />
                   </td>
+                  {hasStars && (
+                    <td className="col-star">
+                      <Star card={card} pending={pending.has(`${card.id}:starred`)} onChange={(v) => updateCard(card, 'starred', v)} />
+                    </td>
+                  )}
                   <td>
                     <button className="card-name" onClick={() => setSelectedId(card.id)}>{card.name}</button>
                     <span className="mobile-meta">
@@ -504,7 +514,7 @@ function CollectionView({ collection }) {
                 </tr>
               ))}
               {visible.length === 0 && (
-                <tr><td colSpan={6} className="empty">No cards match these filters.</td></tr>
+                <tr><td colSpan={hasStars ? 7 : 6} className="empty">No cards match these filters.</td></tr>
               )}
             </tbody>
           </table>
@@ -519,6 +529,7 @@ function CollectionView({ collection }) {
           set={set}
           wiki={wikiLink(set, selected)}
           canEdit={canEdit}
+          hasStars={hasStars}
           pending={pending}
           onUpdate={updateCard}
           onClose={() => setSelectedId(null)}

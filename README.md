@@ -176,6 +176,7 @@ but renaming a header requires updating `FIELDS` in `src/sheet.js`.
 | Series, Card Number, Name, Mana Cost, Rarity | Card info |
 | Reg. / Foil (2nd) | Regular / foil price |
 | R / F | 🚫 means that version doesn't exist (disables its toggle and price) |
+| Starred (optional) | ★ stars. Add a `Starred` header in the first empty column on the right of a tab to turn stars on for it; tabs without one show no stars |
 
 ## Scryfall matching
 

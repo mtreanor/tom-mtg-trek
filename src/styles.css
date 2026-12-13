@@ -255,3 +255,17 @@ table.cards { width: 100%; border-collapse: collapse; }
 .toasts { position: fixed; bottom: 18px; left: 50%; transform: translateX(-50%); display: grid; gap: 8px; z-index: 50; width: min(520px, calc(100vw - 24px)); }
 .toast { padding: 10px 14px; border-radius: var(--radius-sm); background: var(--danger-bg); border: 1px solid color-mix(in srgb, var(--danger) 40%, transparent); color: var(--danger-text); box-shadow: 0 10px 30px var(--shadow); }
 .toast.info { background: var(--info-bg); border-color: color-mix(in srgb, var(--accent-2) 40%, transparent); color: var(--info-text); }
+
+/* Stars */
+.star {
+  background: none; border: 0; padding: 2px 4px; font-size: 1.25rem; line-height: 1;
+  color: var(--muted); opacity: .55; transition: transform .1s, opacity .1s, color .1s;
+}
+.star:hover:not(:disabled) { opacity: 1; color: var(--accent); transform: scale(1.12); }
+.star.on { color: var(--star, #f5c542); opacity: 1; }
+.star.pending { opacity: .4; }
+.star:disabled { cursor: default; }
+.col-star { width: 44px; text-align: center; }
+.col-star .sort { text-align: center; padding-left: 0; padding-right: 0; }
+.modal-title { display: flex; align-items: flex-start; gap: 6px; }
+.modal-title .star { font-size: 1.5rem; margin-top: 1px; }

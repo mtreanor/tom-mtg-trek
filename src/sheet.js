@@ -14,6 +14,8 @@ export const FIELDS = {
   foilPrice: { header: 'Foil', occurrence: 1, type: 'price' },
   regNote: { header: 'R', type: 'text', optional: true },
   foilNote: { header: 'F', type: 'text', optional: true },
+  // Add a "Starred" column (header in row 1, right of the others) to star cards.
+  starred: { header: 'Starred', type: 'bool', optional: true },
 };
 
 function resolveColumns(headers) {

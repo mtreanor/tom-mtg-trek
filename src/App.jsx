@@ -3,7 +3,7 @@ import { listTabs, loadSheet, saveField } from './sheet.js';
 import { PEOPLE, SETS, collectionFor, findPerson, findSet, setsInTabs, wikiLink } from './collections.js';
 import { Star, Toggle } from './controls.jsx';
 import CardModal, { slug } from './CardModal.jsx';
-import { COLOR_KEYS, COLOR_NAMES, cardCost, cardInfo, colorLabel, colorRank, costRank, matchesColors } from './colors.js';
+import { COLOR_KEYS, COLOR_NAMES, cardCost, cardInfo, cardType, colorLabel, colorRank, costRank, matchesColors } from './colors.js';
 import { Symbols } from './symbols.jsx';
 import { ThemeContext, ThemePicker, useTheme } from './themes.jsx';
 
@@ -31,6 +31,7 @@ const SORTS = {
   color: (a, b) => (colorRank(a) - colorRank(b) || 0) || naturalCompare(a.name, b.name),
   starred: (a, b) => Number(b.starred) - Number(a.starred) || a.row - b.row,
   cost: (a, b) => costRank(a) - costRank(b) || colorRank(a) - colorRank(b) || naturalCompare(a.name, b.name),
+  type: (a, b) => (cardType(a)?.rank ?? 99) - (cardType(b)?.rank ?? 99) || naturalCompare(cardType(a)?.main || '', cardType(b)?.main || '') || naturalCompare(a.name, b.name),
 };
 
 // Numeric part of a card number: "01 /54" -> 1, "M0001" -> 1, "1701D" -> 1701.
@@ -47,6 +48,7 @@ const SORT_LABELS = {
   rarity: 'Rarity',
   series: 'Series',
   cost: 'Cost',
+  type: 'Type',
   color: 'Color',
   owned: 'Owned first',
   starred: 'Starred first',
@@ -66,7 +68,7 @@ function routeFromHash() {
 // Tab names seen per person, so the set buttons stay put while switching sets.
 const tabsCache = new Map();
 
-const DEFAULT_FILTERS = { series: '', rarity: '', colors: COLOR_KEYS, ownership: 'all', sort: { key: 'sheet', dir: 1 } };
+const DEFAULT_FILTERS = { series: '', rarity: '', colors: COLOR_KEYS, ownership: 'all', starred: false, sort: { key: 'sheet', dir: 1 } };
 
 // Saved before Land existed, every box checked meant everything: keep it so.
 function savedColors(list) {
@@ -82,6 +84,7 @@ function loadFilters(key) {
       rarity: typeof f.rarity === 'string' ? f.rarity : DEFAULT_FILTERS.rarity,
       colors: Array.isArray(f.colors) ? savedColors(f.colors) : DEFAULT_FILTERS.colors,
       ownership: ['all', 'owned', 'missing'].includes(f.ownership) ? f.ownership : DEFAULT_FILTERS.ownership,
+      starred: f.starred === true,
       sort: f.sort && Object.hasOwn(SORTS, f.sort.key) && (f.sort.dir === 1 || f.sort.dir === -1) ? f.sort : DEFAULT_FILTERS.sort,
     };
   } catch {
@@ -257,10 +260,11 @@ function CollectionView({ collection }) {
   const [rarity, setRarity] = useState(saved.rarity);
   const [colors, setColors] = useState(saved.colors);
   const [ownership, setOwnership] = useState(saved.ownership);
+  const [starredOnly, setStarredOnly] = useState(saved.starred);
   const [sort, setSort] = useState(saved.sort);
   useEffect(() => {
-    localStorage.setItem(FILTERS_KEY, JSON.stringify({ series, rarity, colors, ownership, sort }));
-  }, [FILTERS_KEY, series, rarity, colors, ownership, sort]);
+    localStorage.setItem(FILTERS_KEY, JSON.stringify({ series, rarity, colors, ownership, starred: starredOnly, sort }));
+  }, [FILTERS_KEY, series, rarity, colors, ownership, starredOnly, sort]);
   const [selectedId, setSelectedId] = useState(null);
   const [pending, setPending] = useState(() => new Set());
   const [toasts, setToasts] = useState([]);
@@ -353,11 +357,12 @@ function CollectionView({ collection }) {
       (!series || c.series === series) &&
       (!rarity || c.rarity === rarity) &&
       (colors.length === COLOR_KEYS.length || matchesColors(c, colors)) &&
-      (ownership === 'all' || (ownership === 'owned' ? c.owned : !c.owned)),
+      (ownership === 'all' || (ownership === 'owned' ? c.owned : !c.owned)) &&
+      (!starredOnly || !hasStars || c.starred),
     );
     const cmp = SORTS[sort.key];
     return list.sort((a, b) => cmp(a, b) * sort.dir);
-  }, [sheet.cards, search, series, rarity, colors, ownership, sort]);
+  }, [sheet.cards, search, series, rarity, colors, ownership, starredOnly, hasStars, sort]);
 
   const ownedCount = sheet.cards.filter((c) => c.owned).length;
   const total = sheet.cards.length;
@@ -441,6 +446,13 @@ function CollectionView({ collection }) {
             </button>
           ))}
         </div>
+        {hasStars && (
+          <div className="segmented" role="group" aria-label="Starred">
+            <button className={starredOnly ? 'active' : ''} aria-pressed={starredOnly} onClick={() => setStarredOnly((v) => !v)}>
+              ★ Starred
+            </button>
+          </div>
+        )}
         <div className="sort-control">
           <select
             value={sort.key}
@@ -479,6 +491,7 @@ function CollectionView({ collection }) {
                 <SortHeader k="owned" className="col-owned">Have</SortHeader>
                 <SortHeader k="name">Name</SortHeader>
                 <SortHeader k="cost" className="col-cost">Cost</SortHeader>
+                <SortHeader k="type" className="col-type">Type</SortHeader>
                 <SortHeader k="rarity" className="col-rarity">Rarity</SortHeader>
                 <SortHeader k="number" className="col-number">Card #</SortHeader>
                 <SortHeader k="series" className="col-series">Series</SortHeader>
@@ -496,15 +509,16 @@ function CollectionView({ collection }) {
                       onChange={(v) => updateCard(card, 'owned', v)}
                     />
                   </td>
-                  <td>
+                  <td className="col-name">
                     <button className="card-name" onClick={() => setSelectedId(card.id)}>{card.name}</button>
                     <span className="mobile-meta">
+                      {cardType(card) && <><span className="mobile-type">{cardType(card).main}</span><span className="meta-sep" aria-hidden="true">·</span></>}
                       <span className="mono">#{card.number}</span>
-                      {card.series && <span className="meta-sep" aria-hidden="true">·</span>}
-                      {card.series}
+                      {card.series && <span className="meta-series">{card.series}</span>}
                     </span>
                   </td>
                   <td className="col-cost"><CardCost card={card} /></td>
+                  <td className="col-type"><CardType card={card} /></td>
                   <td className="col-rarity"><span className={`rarity-badge r-${slug(card.rarity)}`}>{card.rarity}</span></td>
                   <td className="col-number mono">{card.number}</td>
                   <td className="col-series">{card.series}</td>
@@ -516,7 +530,7 @@ function CollectionView({ collection }) {
                 </tr>
               ))}
               {visible.length === 0 && (
-                <tr><td colSpan={hasStars ? 7 : 6} className="empty">No cards match these filters.</td></tr>
+                <tr><td colSpan={hasStars ? 8 : 7} className="empty">No cards match these filters.</td></tr>
               )}
             </tbody>
           </table>
@@ -605,6 +619,11 @@ function ColorIcon({ c }) {
 
 // Mana symbols for a card's colors (the colorless symbol when it has none).
 // Lands show the mana they make, muted, since that isn't their color.
+function CardType({ card }) {
+  const t = cardType(card);
+  return t ? <span className="card-type" title={t.line}>{t.main}</span> : null;
+}
+
 // The mana cost; a land, which has none, shows the mana it makes instead.
 function CardCost({ card }) {
   const c = cardCost(card);

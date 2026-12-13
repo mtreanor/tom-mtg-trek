@@ -122,6 +122,9 @@ table.cards { width: 100%; border-collapse: collapse; }
 .col-owned { width: 70px; }
 .col-rarity { width: 130px; }
 .col-cost { width: 120px; }
+.col-type { width: 110px; }
+.card-type { font-size: .85rem; color: var(--muted); white-space: nowrap; }
+.mobile-type { font-weight: 600; }
 .card-cost { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 1px; }
 .card-cost .symbol { width: 17px; height: 17px; margin: 0; }
 .card-cost span { margin: 0 3px; color: var(--muted); }
@@ -140,7 +143,7 @@ table.cards { width: 100%; border-collapse: collapse; }
 .meta-sep { margin: 0 6px; }
 
 @media (max-width: 760px) {
-  .col-series, .col-number { display: none; }
+  .col-series, .col-number, .col-type { display: none; }
   .col-owned { width: 56px; }
   .col-rarity { width: 96px; }
   .col-cost { width: 58px; }
@@ -285,4 +288,7 @@ table.cards { width: 100%; border-collapse: collapse; }
   .cards td.col-star, .cards th.col-star { padding-left: 0; padding-right: 2px; }
   .cards td { padding-left: 6px; padding-right: 6px; }
   .cards .card-name { overflow-wrap: anywhere; }
+  .cards .mobile-meta { overflow-wrap: break-word; }
+  .meta-series { display: block; }
+  .cards td.col-name { overflow: hidden; }
 }

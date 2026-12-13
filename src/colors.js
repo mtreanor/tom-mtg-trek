@@ -1,6 +1,7 @@
 // Card colors, saved once from Scryfall by scripts/build-colors.mjs.
 import COLORS from './data/colors.json';
 import COSTS from './data/costs.json';
+import TYPES from './data/types.json';
 import { scryfallId } from './scryfall.js';
 
 // W U B R G, C for colorless cards, L for lands (which are colorless too).
@@ -16,6 +17,22 @@ export function cardCost(card) {
   const { set, number } = scryfallId(card);
   const entry = COSTS[`${set}/${String(number).toLowerCase()}`];
   return entry ? { cost: entry[0], value: entry[1] } : null;
+}
+
+// A card's main type, for the Type column: Creature wins over Artifact or
+// Enchantment, and so on down this list. Art series cards are "Card".
+const MAIN_TYPES = ['Creature', 'Planeswalker', 'Battle', 'Land', 'Instant', 'Sorcery', 'Artifact', 'Enchantment', 'Boss', 'Event'];
+
+// { main: "Creature", line: "Legendary Creature — Human Soldier", rank } or
+// null for a card missing from src/data/types.json.
+export function cardType(card) {
+  const { set, number } = scryfallId(card);
+  const line = TYPES[`${set}/${String(number).toLowerCase()}`];
+  if (!line) return null;
+  const words = line.split(' — ')[0].split(' ');
+  const rank = MAIN_TYPES.findIndex((t) => words.includes(t));
+  const main = rank >= 0 ? MAIN_TYPES[rank] : words.includes('Card') ? 'Art card' : words.includes('Token') ? 'Token' : words.at(-1);
+  return { main, line, rank: rank >= 0 ? rank : MAIN_TYPES.length };
 }
 
 // Cheapest first; cards without a cost after the rest, lands last.

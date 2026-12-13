@@ -1,6 +1,6 @@
-// Saves every card's colors and mana cost, from Scryfall, to
-// src/data/colors.json and src/data/costs.json, so the site can show, filter
-// and sort by them without looking anything up. They never change: run this
+// Saves every card's colors, mana cost and type line, from Scryfall, to
+// src/data/colors.json, src/data/costs.json and src/data/types.json, so the
+// site can show, filter and sort by them without looking anything up. They never change: run this
 // once when a new set is added.
 //
 //   node scripts/build-colors.mjs <set code> [<set code> ...]
@@ -11,13 +11,15 @@
 // order ("" is colorless). Lands are colorless; their value is "L" plus the
 // mana they can make, in WUBRGC order: "LR" for a Mountain, "L" for a land that
 // makes none. Costs are [mana cost, mana value]: ["{2}{R/G}{R/G}", 4]; cards
-// without a cost (lands, tokens, art cards) are left out. Existing entries for
+// without a cost (lands, tokens, art cards) are left out. Types are the front
+// face's type line: "Legendary Creature — Human Soldier". Existing entries for
 // other sets are kept.
 
 import fs from 'node:fs';
 
 const OUT = new URL('../src/data/colors.json', import.meta.url);
 const COSTS_OUT = new URL('../src/data/costs.json', import.meta.url);
+const TYPES_OUT = new URL('../src/data/types.json', import.meta.url);
 const API = 'https://api.scryfall.com';
 const HEADERS = { 'User-Agent': 'mtg-collection-colors/0.1', Accept: 'application/json' };
 const ORDER = 'WUBRG';
@@ -56,9 +58,12 @@ const costOf = (card) => card.mana_cost || card.card_faces?.[0]?.mana_cost || ''
 
 const colors = fs.existsSync(OUT) ? JSON.parse(fs.readFileSync(OUT, 'utf8')) : {};
 const costs = fs.existsSync(COSTS_OUT) ? JSON.parse(fs.readFileSync(COSTS_OUT, 'utf8')) : {};
+const types = fs.existsSync(TYPES_OUT) ? JSON.parse(fs.readFileSync(TYPES_OUT, 'utf8')) : {};
+const typeOf = (card) => card.card_faces?.[0]?.type_line || (card.type_line || '').split(' // ')[0];
 for (const code of codes) {
   for (const key of Object.keys(colors)) if (key.startsWith(`${code}/`)) delete colors[key];
   for (const key of Object.keys(costs)) if (key.startsWith(`${code}/`)) delete costs[key];
+  for (const key of Object.keys(types)) if (key.startsWith(`${code}/`)) delete types[key];
   let url = `${API}/cards/search?${new URLSearchParams({
     q: `e:${code}`, unique: 'prints', order: 'set', include_extras: 'true', include_variations: 'true',
   })}`;
@@ -70,6 +75,7 @@ for (const code of codes) {
       colors[key] = colorsOf(card);
       const cost = costOf(card);
       if (cost) costs[key] = [cost, card.cmc ?? 0];
+      if (typeOf(card)) types[key] = typeOf(card);
       count++;
     }
     url = page.has_more ? page.next_page : null;
@@ -87,3 +93,4 @@ const write = (url, data, name) => {
 };
 write(OUT, colors, 'colors.json');
 write(COSTS_OUT, costs, 'costs.json');
+write(TYPES_OUT, types, 'types.json');

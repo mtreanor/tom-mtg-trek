@@ -72,29 +72,42 @@ tabs and serves the one named in each request. An older script only exposes its 
 tab: the site then shows just that tab's set (if it's named like one), and refuses to
 load any other rather than show the wrong list.
 
-## Card references (Star Trek)
+## Card references
 
-The card window's **References** section shows which shows a card comes from, its
-Memory Alpha page with a one-line summary, and the episode its flavor-text quote is
-from. It comes from `src/data/startrek-references.json`, which
-`scripts/build-references.mjs` builds from:
+The card window's **References** section links what a card depicts on the set's wiki,
+with a one-line summary, and says where its flavor-text quote is from. The website
+reads it from a file per set, built once by a script (the site makes no wiki calls):
 
-- `scripts/data/startrek-series.json`: the show tags from Wizards' Star Trek card
-  image gallery, saved once.
-- Scryfall, for each card's name and flavor text.
-- Memory Alpha, for exact page titles and quote searches (about one request a second,
-  so a run takes 10 to 15 minutes).
-- `scripts/data/startrek-overrides.json`: corrections for names that don't match a page
-  by themselves, keyed by the name the card shows (`"Kirk"`). `page` is the page for
-  every card with that name (`""` for none), a show code (`"KEL"`) is the page for that
-  show's cards, and `also` lists extra pages.
+| Set | Script | Builds |
+| --- | --- | --- |
+| Star Trek | `scripts/build-startrek-references.mjs` | `src/data/startrek-references.json` |
+| TMNT | `scripts/build-tmnt-references.mjs` | `src/data/tmnt-references.json` |
 
 ```bash
-node scripts/build-references.mjs
+node scripts/build-startrek-references.mjs
+node scripts/build-tmnt-references.mjs
 ```
 
-It ends by listing the names it couldn't place; add the ones that matter to the
-overrides file and run it again. Cards without a page fall back to a Memory Alpha
+Each reads the cards from Scryfall and looks pages up on the wiki at about one
+request a second, so a run takes 10 to 15 minutes. It ends by listing the names it
+couldn't place.
+
+- **Star Trek:** the shows come from Wizards' card image gallery, saved in
+  `scripts/data/startrek-series.json`. Pages come from Memory Alpha.
+- **TMNT:** Wizards doesn't tag these cards by series, and TMNTPedia has a page per
+  version of most characters. So a card's series comes from its quote: the script
+  searches TMNTPedia for the quote, finds the episode or film transcript, and uses
+  that episode's series to pick the speaker's and the subject's version
+  ("Raphael (1987 TV series)"). Cards without a placed quote link to the list of
+  versions.
+
+Corrections go in `scripts/data/startrek-overrides.json` and
+`scripts/data/tmnt-overrides.json`, keyed by the name the card shows (`"Kirk"`):
+- `page` is the page for every card with that name (`""` for none).
+- A show code (`"KEL"`) is the page for that show's cards.
+- `also` lists extra pages.
+
+Rerun the script after changing them. Cards without a page fall back to a wiki
 search link.
 
 ## 1. Set up the Apps Script (in Google Sheets)

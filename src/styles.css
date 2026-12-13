@@ -209,7 +209,6 @@ table.cards { width: 100%; border-collapse: collapse; }
 .ref-page a, .ref-quote a { color: var(--accent-2); }
 .ref-summary { display: block; color: var(--muted); font-size: .85rem; margin-top: 2px; }
 .ref-quote { font-size: .9rem; }
-.references .hint { margin-top: 10px; font-size: .75rem; }
 .toggle-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px 16px; }
 .toggle-row { display: flex; align-items: center; gap: 10px; }
 .toggle-row.muted span { color: var(--muted); }

@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { cardFaces, cardImages, fetchCard } from './scryfall.js';
 import { RulesText, Symbols } from './symbols.jsx';
 import { PriceInput, Toggle, formatPrice } from './controls.jsx';
-import { SHOWS, cardReferences, loadReferences } from './references.js';
+import { cardReferences, loadReferences } from './references.js';
 
 const NOT_AVAILABLE = '🚫';
 
@@ -189,14 +189,14 @@ export function slug(s) {
 // Shows the card comes from (as Wizards tags it), its wiki page, and where its
 // flavor-text quote is from. Falls back to a wiki search when there's no page.
 function References({ refs, wiki, wikiName }) {
-  const { shows, page, quote, also } = refs;
-  if (!shows.length && !page && !quote && !wiki) return null;
+  const { shows, page, quote, also, versions } = refs;
+  if (!shows.length && !page && !quote && !versions && !wiki) return null;
   return (
     <section className="panel references">
       <h3>References</h3>
       {shows.length > 0 && (
         <p className="shows">
-          {shows.map((s) => <span key={s} className="show-badge" title={`Star Trek: ${SHOWS[s] || s}`}>{SHOWS[s] || s}</span>)}
+          {shows.map((s) => <span key={s.code} className="show-badge">{s.name}</span>)}
         </p>
       )}
       {page && (
@@ -218,12 +218,16 @@ function References({ refs, wiki, wikiName }) {
           )}
         </p>
       )}
-      {!page && wiki && (
+      {!page && versions && (
+        <p className="ref-page">
+          <a href={versions.url} target="_blank" rel="noreferrer">Every version of {versions.title} on {wikiName} ↗</a>
+        </p>
+      )}
+      {!page && !versions && !also.length && wiki && (
         <p className="ref-page">
           <a href={wiki.href} target="_blank" rel="noreferrer">Search {wikiName} for “{wiki.query}” ↗</a>
         </p>
       )}
-      <p className="hint">Shows from Wizards’ card gallery; pages from {wikiName}.</p>
     </section>
   );
 }

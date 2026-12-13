@@ -27,7 +27,7 @@ const SORTS = {
   rarity: (a, b) => rarityRank(a.rarity) - rarityRank(b.rarity) || naturalCompare(a.name, b.name),
   number: (a, b) => numberKey(a.number) - numberKey(b.number) || naturalCompare(a.number, b.number) || naturalCompare(a.series, b.series),
   series: (a, b) => naturalCompare(a.series, b.series) || a.row - b.row,
-  color: (a, b) => colorRank(a) - colorRank(b) || naturalCompare(cardColors(a), cardColors(b)) || naturalCompare(a.name, b.name),
+  color: (a, b) => (colorRank(a) - colorRank(b) || 0) || naturalCompare(a.name, b.name),
 };
 
 // Numeric part of a card number: "01 /54" -> 1, "M0001" -> 1, "1701D" -> 1701.
@@ -452,6 +452,7 @@ function CollectionView({ collection }) {
               <tr>
                 <SortHeader k="owned" className="col-owned">Have</SortHeader>
                 <SortHeader k="name">Name</SortHeader>
+                <SortHeader k="color" className="col-color">Color</SortHeader>
                 <SortHeader k="rarity" className="col-rarity">Rarity</SortHeader>
                 <SortHeader k="number" className="col-number">Card #</SortHeader>
                 <SortHeader k="series" className="col-series">Series</SortHeader>
@@ -476,13 +477,14 @@ function CollectionView({ collection }) {
                       {card.series}
                     </span>
                   </td>
+                  <td className="col-color"><CardColors card={card} /></td>
                   <td className="col-rarity"><span className={`rarity-badge r-${slug(card.rarity)}`}>{card.rarity}</span></td>
                   <td className="col-number mono">{card.number}</td>
                   <td className="col-series">{card.series}</td>
                 </tr>
               ))}
               {visible.length === 0 && (
-                <tr><td colSpan={5} className="empty">No cards match these filters.</td></tr>
+                <tr><td colSpan={6} className="empty">No cards match these filters.</td></tr>
               )}
             </tbody>
           </table>
@@ -559,5 +561,16 @@ function ColorFilter({ selected, onChange }) {
         <p className="hint">Multicolor cards show when any of their colors is checked.</p>
       </div>
     </details>
+  );
+}
+
+// Mana symbols for a card's colors; the colorless symbol when it has none.
+function CardColors({ card }) {
+  const colors = cardColors(card);
+  const label = colors ? [...colors].map((c) => COLOR_NAMES[c]).join(', ') : COLOR_NAMES.C;
+  return (
+    <span className="card-colors" title={label} aria-label={label}>
+      <Symbols text={[...(colors || 'C')].map((c) => `{${c}}`).join('')} />
+    </span>
   );
 }

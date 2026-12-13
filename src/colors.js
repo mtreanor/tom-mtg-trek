@@ -28,7 +28,8 @@ export function matchesColors(card, selected) {
 // White, blue, black, red, green, then multicolor (by its colors), then colorless.
 export function colorRank(card) {
   const colors = cardColors(card);
-  if (!colors) return 1000;
+  if (!colors) return Infinity;
   if (colors.length === 1) return 'WUBRG'.indexOf(colors);
-  return 100 + colors.length * 10 + 'WUBRG'.indexOf(colors[0]);
+  // Multicolor: two-color pairs first, then by colors in WUBRG order (WU before WB).
+  return 100 + colors.length * 100_000 + Number([...colors].map((c) => 'WUBRG'.indexOf(c)).join(''));
 }

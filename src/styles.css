@@ -130,6 +130,9 @@ table.cards { width: 100%; border-collapse: collapse; }
 .sort-arrow { margin-left: 6px; font-size: .7rem; color: var(--accent); }
 .col-owned { width: 70px; }
 .col-rarity { width: 130px; }
+.col-color { width: 100px; }
+.card-colors { display: inline-flex; flex-wrap: wrap; gap: 2px; }
+.card-colors .symbol { width: 17px; height: 17px; margin: 0; }
 .col-number { width: 110px; }
 .col-series { width: 240px; color: var(--muted); }
 .mono { font-variant-numeric: tabular-nums; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: .85rem; }
@@ -144,6 +147,10 @@ table.cards { width: 100%; border-collapse: collapse; }
   .col-series, .col-number { display: none; }
   .col-owned { width: 56px; }
   .col-rarity { width: 96px; }
+  .col-color { width: 58px; }
+  .col-color .sort { font-size: 0; }
+  .col-color .sort::before { content: '🎨'; font-size: .9rem; }
+  .card-colors .symbol { width: 14px; height: 14px; }
   .cards td { padding: 7px 8px; }
   .mobile-meta { display: block; color: var(--muted); font-size: .75rem; margin-top: 2px; }
 }

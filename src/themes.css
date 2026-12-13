@@ -203,3 +203,6 @@ html[data-theme="mirage"] .panel h3 { font-family: var(--font-display); color: v
   .topbar .actions > * { white-space: nowrap; }
   .filters select { max-width: 100%; min-width: 0; }
 }
+
+/* Drop-down menus stay square in every theme. */
+.theme-menu, .theme-menu button, .color-menu, .color-menu button { border-radius: 0; }

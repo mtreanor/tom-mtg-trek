@@ -7,7 +7,9 @@
 //
 // Entries are keyed "<set code>/<collector number>", as the site looks cards
 // up (see scryfallId in src/scryfall.js). Values are color letters in WUBRG
-// order; "" is colorless. Existing entries for other sets are kept.
+// order ("" is colorless). Lands are colorless; their value is "L" plus the
+// mana they can make, in WUBRGC order: "LR" for a Mountain, "L" for a land that
+// makes none. Existing entries for other sets are kept.
 
 import fs from 'node:fs';
 
@@ -15,6 +17,7 @@ const OUT = new URL('../src/data/colors.json', import.meta.url);
 const API = 'https://api.scryfall.com';
 const HEADERS = { 'User-Agent': 'mtg-collection-colors/0.1', Accept: 'application/json' };
 const ORDER = 'WUBRG';
+const MANA_ORDER = 'WUBRGC';
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
 const codes = process.argv.slice(2).map((c) => c.toLowerCase());
@@ -33,10 +36,15 @@ async function getJson(url) {
   }
 }
 
-// A double-faced card has no top-level colors: use both faces'.
+const inOrder = (list, order) =>
+  [...new Set(list)].filter((c) => order.includes(c)).sort((a, b) => order.indexOf(a) - order.indexOf(b)).join('');
+
+// A land (judged by its front face) records the mana it makes; any other card
+// its colors. A double-faced card has no top-level colors: use both faces'.
 function colorsOf(card) {
-  const list = card.colors ?? (card.card_faces || []).flatMap((f) => f.colors || []);
-  return [...new Set(list)].sort((a, b) => ORDER.indexOf(a) - ORDER.indexOf(b)).join('');
+  const front = (card.card_faces?.[0]?.type_line ?? card.type_line ?? '').split(' // ')[0];
+  if (/\bLand\b/.test(front)) return `L${inOrder(card.produced_mana || [], MANA_ORDER)}`;
+  return inOrder(card.colors ?? (card.card_faces || []).flatMap((f) => f.colors || []), ORDER);
 }
 
 const colors = fs.existsSync(OUT) ? JSON.parse(fs.readFileSync(OUT, 'utf8')) : {};

@@ -2,34 +2,54 @@
 import COLORS from './data/colors.json';
 import { scryfallId } from './scryfall.js';
 
-// W U B R G, then C for colorless (no color at all).
-export const COLOR_KEYS = ['W', 'U', 'B', 'R', 'G', 'C'];
-export const COLOR_NAMES = { W: 'White', U: 'Blue', B: 'Black', R: 'Red', G: 'Green', C: 'Colorless' };
+// W U B R G, C for colorless cards, L for lands (which are colorless too).
+export const COLOR_KEYS = ['W', 'U', 'B', 'R', 'G', 'C', 'L'];
+export const COLOR_NAMES = { W: 'White', U: 'Blue', B: 'Black', R: 'Red', G: 'Green', C: 'Colorless', L: 'Land' };
+const MANA_NAMES = { ...COLOR_NAMES, C: 'colorless' };
 
 const cache = new WeakMap();
 
-// A card's colors as letters in WUBRG order: "UR", "W", or "" for colorless.
+// { colors: "UR" | "" (colorless), land, mana: what a land makes, e.g. "RW" }
 // A card missing from the file counts as colorless.
-export function cardColors(card) {
+export function cardInfo(card) {
   if (cache.has(card)) return cache.get(card);
   const { set, number } = scryfallId(card);
-  const colors = COLORS[`${set}/${String(number).toLowerCase()}`] ?? '';
-  cache.set(card, colors);
-  return colors;
+  const value = COLORS[`${set}/${String(number).toLowerCase()}`] ?? '';
+  const info = value.startsWith('L')
+    ? { colors: '', land: true, mana: value.slice(1) }
+    : { colors: value, land: false, mana: '' };
+  cache.set(card, info);
+  return info;
 }
 
-// Shown when it has any checked color; colorless cards when C is checked.
+// Lands show when Land is checked or they make a checked color's mana; other
+// cards when they have any checked color, or (colorless ones) when C is.
 export function matchesColors(card, selected) {
-  const colors = cardColors(card);
+  const { colors, land, mana } = cardInfo(card);
+  if (land) return selected.includes('L') || [...mana].some((c) => c !== 'C' && selected.includes(c));
   if (!colors) return selected.includes('C');
   return [...colors].some((c) => selected.includes(c));
 }
 
-// White, blue, black, red, green, then multicolor (by its colors), then colorless.
+// White, blue, black, red, green, multicolor (pairs first, in WUBRG order),
+// colorless, then lands (ordered the same way by the mana they make).
 export function colorRank(card) {
-  const colors = cardColors(card);
-  if (!colors) return Infinity;
-  if (colors.length === 1) return 'WUBRG'.indexOf(colors);
-  // Multicolor: two-color pairs first, then by colors in WUBRG order (WU before WB).
-  return 100 + colors.length * 100_000 + Number([...colors].map((c) => 'WUBRG'.indexOf(c)).join(''));
+  const { colors, land, mana } = cardInfo(card);
+  const rank = (letters) => {
+    const wubrg = letters.replace('C', '');
+    if (!wubrg) return 10_000_000 + (letters ? 0 : 1);
+    if (wubrg.length === 1) return 'WUBRG'.indexOf(wubrg);
+    return 100 + wubrg.length * 100_000 + Number([...wubrg].map((c) => 'WUBRG'.indexOf(c)).join(''));
+  };
+  return (land ? 100_000_000 : 0) + rank(land ? mana : colors);
+}
+
+// Text for a tooltip: "Red, White" or "Land: makes red and white mana".
+export function colorLabel(card) {
+  const { colors, land, mana } = cardInfo(card);
+  if (!land) return colors ? [...colors].map((c) => COLOR_NAMES[c]).join(', ') : COLOR_NAMES.C;
+  if (!mana) return 'Land: makes no mana';
+  const names = [...mana].map((c) => MANA_NAMES[c].toLowerCase());
+  const list = names.length > 1 ? `${names.slice(0, -1).join(', ')} and ${names.at(-1)}` : names[0];
+  return `Land: makes ${list} mana`;
 }

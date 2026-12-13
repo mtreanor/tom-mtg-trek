@@ -54,7 +54,8 @@ they need edit access to that spreadsheet.
    node scripts/build-set-csv.mjs exports/tmnt.csv tmt tmc pza atmt ttmt ttmc ftmc
    ```
 
-3. Save the set's card colors for the color filter (once; colors never change):
+3. Save the set's card colors, and the mana each land makes, for the color filter
+   (once; they never change):
 
    ```bash
    node scripts/build-colors.mjs tmt tmc pza atmt ttmt ttmc ftmc

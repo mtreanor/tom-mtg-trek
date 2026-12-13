@@ -133,6 +133,8 @@ table.cards { width: 100%; border-collapse: collapse; }
 .col-color { width: 100px; }
 .card-colors { display: inline-flex; flex-wrap: wrap; gap: 2px; }
 .card-colors .symbol { width: 17px; height: 17px; margin: 0; }
+.card-colors.land .symbol { opacity: .55; width: 14px; height: 14px; }
+.land-icon { font-size: 15px; line-height: 1; }
 .col-number { width: 110px; }
 .col-series { width: 240px; color: var(--muted); }
 .mono { font-variant-numeric: tabular-nums; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: .85rem; }

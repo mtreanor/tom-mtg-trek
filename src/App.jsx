@@ -3,7 +3,7 @@ import { listTabs, loadSheet, saveField } from './sheet.js';
 import { PEOPLE, SETS, collectionFor, findPerson, findSet, setsInTabs, wikiLink } from './collections.js';
 import { Toggle } from './controls.jsx';
 import CardModal, { slug } from './CardModal.jsx';
-import { COLOR_KEYS, COLOR_NAMES, cardColors, colorRank, matchesColors } from './colors.js';
+import { COLOR_KEYS, COLOR_NAMES, cardInfo, colorLabel, colorRank, matchesColors } from './colors.js';
 import { Symbols } from './symbols.jsx';
 
 // Edit tokens are stored per person (one spreadsheet, one password).
@@ -63,13 +63,19 @@ const tabsCache = new Map();
 
 const DEFAULT_FILTERS = { series: '', rarity: '', colors: COLOR_KEYS, ownership: 'all', sort: { key: 'sheet', dir: 1 } };
 
+// Saved before Land existed, every box checked meant everything: keep it so.
+function savedColors(list) {
+  const all = list.length === COLOR_KEYS.length - 1 && !list.includes('L');
+  return all ? COLOR_KEYS : COLOR_KEYS.filter((c) => list.includes(c));
+}
+
 function loadFilters(key) {
   try {
     const f = JSON.parse(localStorage.getItem(key)) || {};
     return {
       series: typeof f.series === 'string' ? f.series : DEFAULT_FILTERS.series,
       rarity: typeof f.rarity === 'string' ? f.rarity : DEFAULT_FILTERS.rarity,
-      colors: Array.isArray(f.colors) ? COLOR_KEYS.filter((c) => f.colors.includes(c)) : DEFAULT_FILTERS.colors,
+      colors: Array.isArray(f.colors) ? savedColors(f.colors) : DEFAULT_FILTERS.colors,
       ownership: ['all', 'owned', 'missing'].includes(f.ownership) ? f.ownership : DEFAULT_FILTERS.ownership,
       sort: f.sort && Object.hasOwn(SORTS, f.sort.key) && (f.sort.dir === 1 || f.sort.dir === -1) ? f.sort : DEFAULT_FILTERS.sort,
     };
@@ -543,7 +549,7 @@ function ColorFilter({ selected, onChange }) {
     onChange(selected.includes(c) ? selected.filter((x) => x !== c) : COLOR_KEYS.filter((x) => x === c || selected.includes(x)));
   const summary = selected.length === COLOR_KEYS.length ? 'All colors'
     : selected.length === 0 ? 'No colors'
-    : <Symbols text={selected.map((c) => `{${c}}`).join('')} />;
+    : selected.map((c) => <ColorIcon key={c} c={c} />);
   return (
     <details className="color-filter" ref={ref}>
       <summary aria-label="Colors">{summary}</summary>
@@ -555,22 +561,29 @@ function ColorFilter({ selected, onChange }) {
         {COLOR_KEYS.map((c) => (
           <label key={c}>
             <input type="checkbox" checked={selected.includes(c)} onChange={() => toggle(c)} />
-            <Symbols text={`{${c}}`} /> {COLOR_NAMES[c]}
+            <ColorIcon c={c} /> {COLOR_NAMES[c]}
           </label>
         ))}
-        <p className="hint">Multicolor cards show when any of their colors is checked.</p>
+        <p className="hint">Multicolor cards show when any of their colors is checked, and lands when they make that color's mana.</p>
       </div>
     </details>
   );
 }
 
-// Mana symbols for a card's colors; the colorless symbol when it has none.
+// A color's mana symbol; lands, which have none, get a landscape icon.
+function ColorIcon({ c }) {
+  return c === 'L' ? <span className="land-icon" aria-hidden="true">🏞️</span> : <Symbols text={`{${c}}`} />;
+}
+
+// Mana symbols for a card's colors (the colorless symbol when it has none).
+// Lands show the mana they make, muted, since that isn't their color.
 function CardColors({ card }) {
-  const colors = cardColors(card);
-  const label = colors ? [...colors].map((c) => COLOR_NAMES[c]).join(', ') : COLOR_NAMES.C;
+  const { colors, land, mana } = cardInfo(card);
+  const label = colorLabel(card);
   return (
-    <span className="card-colors" title={label} aria-label={label}>
-      <Symbols text={[...(colors || 'C')].map((c) => `{${c}}`).join('')} />
+    <span className={`card-colors${land ? ' land' : ''}`} title={label} aria-label={label}>
+      {land && <span className="land-icon" aria-hidden="true">🏞️</span>}
+      <Symbols text={[...(land ? mana : colors || 'C')].map((c) => `{${c}}`).join('')} />
     </span>
   );
 }

@@ -3,7 +3,7 @@
 //
 // To add a theme: add it here, add its block to styles.css, and list it in
 // a set's `themes` (src/collections.js) if it belongs to that set.
-import { createContext, useContext, useEffect, useState } from 'react';
+import { createContext, useContext, useEffect, useRef, useState } from 'react';
 
 export const THEMES = {
   light: { label: 'Light' },
@@ -62,16 +62,36 @@ export function useTheme(set) {
 
 export const ThemeContext = createContext(null);
 
+// A small "Theme" button; the menu lists the themes, the current one checked.
 export function ThemePicker() {
   const ctx = useContext(ThemeContext);
+  const ref = useRef(null);
+  useEffect(() => {
+    const closeOutside = (e) => {
+      if (ref.current?.open && !ref.current.contains(e.target)) ref.current.open = false;
+    };
+    document.addEventListener('click', closeOutside);
+    return () => document.removeEventListener('click', closeOutside);
+  }, []);
   if (!ctx) return null;
   return (
-    <label className="theme-picker">
-      <span className="visually-hidden">Theme</span>
-      <span aria-hidden="true">🎨</span>
-      <select value={ctx.theme} onChange={(e) => ctx.choose(e.target.value)} aria-label="Theme">
-        {ctx.options.map((id) => <option key={id} value={id}>{THEMES[id].label}</option>)}
-      </select>
-    </label>
+    <details className="theme-picker" ref={ref}>
+      <summary title={`Theme: ${THEMES[ctx.theme].label}`}>Theme</summary>
+      <div className="theme-menu" role="menu">
+        {ctx.options.map((id) => (
+          <button
+            key={id}
+            type="button"
+            role="menuitemradio"
+            aria-checked={id === ctx.theme}
+            className={id === ctx.theme ? 'current' : ''}
+            onClick={() => { ctx.choose(id); ref.current.open = false; }}
+          >
+            <span className="check" aria-hidden="true">{id === ctx.theme ? '✓' : ''}</span>
+            {THEMES[id].label}
+          </button>
+        ))}
+      </div>
+    </details>
   );
 }

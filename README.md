@@ -74,7 +74,7 @@ load any other rather than show the wrong list.
 
 ## Themes
 
-The 🎨 picker at the top right switches the color theme. Each set remembers its own
+The **Theme** menu at the top right switches the color theme. Each set remembers its own
 choice in the browser (Star Trek and TMNT separately; the home pages too):
 
 - **Star Trek:** Deep Space Nine (default), The Next Generation (LCARS)

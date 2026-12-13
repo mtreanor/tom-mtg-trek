@@ -64,7 +64,7 @@ they need edit access to that spreadsheet.
    This adds them to `src/data/colors.json`, `src/data/costs.json` and
    `src/data/types.json`; commit all three. Cards missing from them count as colorless and show no cost.
 
-   Then save what each card does (ramp, card draw, removal…) for the star analysis:
+   Then save what each card does (ramp, card draw, removal…) for the deck analysis:
 
    ```bash
    node scripts/build-roles.mjs tmt tmc pza atmt ttmt ttmc ftmc
@@ -80,19 +80,34 @@ tabs and serves the one named in each request. An older script only exposes its 
 tab: the site then shows just that tab's set (if it's named like one), and refuses to
 load any other rather than show the wrong list.
 
-## Star analysis
+## Decks and analysis
 
-**Analyze ★** (next to the Starred filter) opens a window that gathers every starred
-card from all of the person's tabs and shows what matters for balancing a deck: card
-count against the deck size, lands against a suggested count, average mana value, the
-mana curve, card types, roles (ramp, card draw, removal, board wipes, counterspells)
-against typical targets, and colored mana symbols against the sources that make them.
-Printings of the same card share one entry. Pick a format (Commander, 60-card,
-Limited) and deck size, set how many copies of each card at the bottom, then click
-**Analyze** again. A card's **×** unstars it (in every tab it's starred in) and
-analyzes again right away; that needs editing unlocked. Copies, format and size are kept in the browser, per person.
-Roles come from Scryfall's community card tags (`scripts/build-roles.mjs`); the
-targets are in `src/analysis.js`.
+Each person can keep any number of decks. The deck menu in the filter bar (★ and the
+deck's name) picks the **active deck**; a row's star adds the card to it or takes it
+out. A filled star means the card is in the active deck, and an outlined colored star
+means it's only in others. The menu also makes, renames and deletes decks (deleting
+takes the deck's name off its cards; the cards stay). **In deck** shows only the active
+deck's cards, and the card window has a chip for each deck.
+
+Decks live in each tab's `Decks` column as plain text: the names of the decks a card
+is in, with copy counts after `×`, like `Borg ×2, Klingon`. Deck names need a letter
+and can't contain commas. A tab that still has the older `Starred` checkbox column
+holds one deck, Starred, with copy counts kept in the browser. To move a tab to
+decks, rename its `Starred` header to `Decks` and remove the checkboxes (select the
+column, then Data → Data validation → Remove all); checked boxes become the Starred
+deck.
+
+**Analyze** opens a window for the active deck that gathers its cards from all of the
+person's tabs and shows what matters for balancing it: card count against the deck
+size, lands against a suggested count, average mana value, the mana curve, card types,
+roles (ramp, card draw, removal, board wipes, counterspells) against typical targets,
+and colored mana symbols against the sources that make them. Printings of the same
+card share one entry. Pick a deck, a format (Commander, 60-card, Limited) and a deck
+size, set how many copies of each card at the bottom (saved to the sheet), then click
+**Analyze** again. A card's **×** takes it out of the deck (in every tab) and analyzes
+again right away. Changing decks or copies needs editing unlocked. Each deck's format
+and size are kept in the browser, per person. Roles come from Scryfall's community
+card tags (`scripts/build-roles.mjs`); the targets are in `src/analysis.js`.
 
 ## Themes
 
@@ -198,7 +213,7 @@ but renaming a header requires updating `FIELDS` in `src/sheet.js`.
 | Series, Card Number, Name, Mana Cost, Rarity | Card info |
 | Reg. / Foil (2nd) | Regular / foil price |
 | R / F | 🚫 means that version doesn't exist (disables its toggle and price) |
-| Starred (optional) | ★ stars. Add a `Starred` header in the first empty column on the right of a tab to turn stars on for it; tabs without one show no stars |
+| Decks (optional) | Plain text: the decks a card is in (see [Decks and analysis](#decks-and-analysis)). Add a `Decks` header in the first empty column on the right of a tab to turn decks on for it; tabs without one (or an older `Starred` checkbox column) show no stars |
 
 ## Scryfall matching
 

@@ -1,3 +1,5 @@
+import { LEGACY_DECK, parseDecks } from './decks.js';
+
 // Maps app fields to sheet headers. `occurrence` picks between duplicate
 // header names (the sheet has two "Foil" columns: checkbox, then price).
 export const FIELDS = {
@@ -14,7 +16,10 @@ export const FIELDS = {
   foilPrice: { header: 'Foil', occurrence: 1, type: 'price' },
   regNote: { header: 'R', type: 'text', optional: true },
   foilNote: { header: 'F', type: 'text', optional: true },
-  // Add a "Starred" column (header in row 1, right of the others) to star cards.
+  // A "Decks" column (plain text, header in row 1) holds the decks a card is
+  // in; see src/decks.js. Tabs with the older "Starred" checkbox column have
+  // one deck, Starred.
+  decks: { header: 'Decks', type: 'decks', optional: true },
   starred: { header: 'Starred', type: 'bool', optional: true },
 };
 
@@ -58,9 +63,11 @@ function toCards(headers, rows, firstRow) {
       const raw = idx >= 0 ? values[idx] : '';
       card[key] =
         spec.type === 'bool' ? toBool(raw)
+        : spec.type === 'decks' ? parseDecks(raw)
         : spec.type === 'price' ? toPrice(raw)
         : String(raw ?? '').trim();
     }
+    if (columns.decks < 0) card.decks = card.starred ? [{ name: LEGACY_DECK, copies: 1 }] : [];
     return card;
   });
   return { cards: cards.filter((c) => c.name), columns, headers };

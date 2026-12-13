@@ -1,116 +1,81 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { collectionFor, setsInTabs, wikiLink } from './collections.js';
-import { loadSheet, saveField } from './sheet.js';
+import { wikiLink } from './collections.js';
 import { COLOR_NAMES, cardCost, cardType } from './colors.js';
 import { CURVE, FORMATS, ROLES, analyze, cardRoles, deckName, playable, roleLabels } from './analysis.js';
+import { copiesIn, inDeck } from './decks.js';
 import { Symbols } from './symbols.jsx';
 import CardModal from './CardModal.jsx';
 
-// Copy counts, format and deck size, per person, in this browser.
-const deckKey = (slug) => `mtg-deck:${slug}`;
-function loadDeck(slug) {
-  try {
-    const d = JSON.parse(localStorage.getItem(deckKey(slug))) || {};
-    const format = Object.hasOwn(FORMATS, d.format) ? d.format : 'commander';
-    const size = Number.isInteger(d.size) && d.size > 0 ? d.size : FORMATS[format].size;
-    return { format, size, copies: d.copies && typeof d.copies === 'object' ? d.copies : {} };
-  } catch {
-    return { format: 'commander', size: 100, copies: {} };
-  }
-}
-
-// Every starred card from all of a person's tabs, one entry per card name
-// (printings of a card share an entry). The current tab's cards come from the
-// page, so its newest stars count; the other tabs are loaded here.
-function gather(sheets, copies) {
+// A deck's cards from all of a person's tabs, one entry per card name
+// (printings of a card share an entry, with the most copies any of them has).
+function gather(sheets, deck, legacyCopies) {
   const byName = new Map();
   const left = [];
-  for (const { set, cards } of sheets) {
+  for (const { set, cards, legacy } of sheets) {
     for (const card of cards) {
+      if (!inDeck(card, deck)) continue;
+      if (!playable(card)) { left.push(card.name); continue; }
       const name = deckName(card.name);
-      if (card.starred) {
-        if (!playable(card)) { left.push(card.name); continue; }
-        const e = byName.get(name) || { name, card, set, printings: [], owned: false, copies: 1 };
-        e.printings.push({ card, set });
-        byName.set(name, e);
-      }
+      const e = byName.get(name) || { name, card, set, printings: [], owned: false, copies: -1 };
+      e.printings.push({ card, set, legacy });
+      e.copies = Math.max(e.copies, legacy ? legacyCopies[name] ?? 1 : copiesIn(card, deck));
+      byName.set(name, e);
     }
   }
-  // Owned in any printing, starred or not.
+  // Owned in any printing, in the deck or not.
   for (const { cards } of sheets) for (const card of cards) {
     const e = byName.get(deckName(card.name));
     if (e && card.owned) e.owned = true;
   }
-  const entries = [...byName.values()].map((e) => ({ ...e, copies: copies[e.name] ?? 1 }));
-  return { entries, left };
+  return { entries: [...byName.values()], left };
 }
 
-export default function DeckAnalysis({ person, tabs, set, cards, canEdit, token, pending, onUpdate, onUnlock, toast, onClose, toasts }) {
+const keyOf = (deck, g, format, size) => JSON.stringify([deck, format, size, g.entries.map((e) => [e.name, e.copies])]);
+
+export default function DeckAnalysis({ person, set, decks, canEdit, pending, onUpdate, onUnlock, onClose, toasts }) {
   const dialogRef = useRef(null);
-  const [deck, setDeck] = useState(() => loadDeck(person.slug));
-  useEffect(() => { localStorage.setItem(deckKey(person.slug), JSON.stringify(deck)); }, [person.slug, deck]);
+  const deck = decks.active;
+  const { format, size } = decks.settings;
+  const { others } = decks;
+  const multiSet = new Set(decks.sheets.map((s) => s.set.key)).size > 1;
 
-  // The other tabs, loaded once when the window opens.
-  const otherSets = useMemo(() => setsInTabs(tabs).filter((s) => s.key !== set.key), [tabs, set.key]);
-  const [others, setOthers] = useState({ status: otherSets.length ? 'loading' : 'ready', sheets: [], errors: [] });
-  useEffect(() => {
-    let cancelled = false;
-    Promise.allSettled(otherSets.map((s) => loadSheet(collectionFor(person, s)))).then((results) => {
-      if (cancelled) return;
-      const sheets = [];
-      const errors = [];
-      results.forEach((r, i) => (r.status === 'fulfilled'
-        ? sheets.push({ set: otherSets[i], cards: r.value.cards, columns: r.value.columns, headers: r.value.headers })
-        : errors.push(`${otherSets[i].label}: ${r.reason?.message || 'could not load'}`)));
-      setOthers({ status: 'ready', sheets, errors });
-    });
-    return () => { cancelled = true; };
-  }, [person, otherSets]);
-
-  // What the numbers show: taken when the other tabs arrive and on Analyze.
+  // What the numbers show: taken when the window opens, on Analyze, on
+  // switching decks and right after a card is taken out.
+  const current = useMemo(() => gather(decks.sheets, deck, decks.legacyCopies), [decks.sheets, deck, decks.legacyCopies]);
   const [applied, setApplied] = useState(null);
-  const starKey = cards.filter((c) => c.starred).map((c) => c.id).join(',');
-  const run = () => setApplied({
-    ...gather([{ set, cards }, ...others.sheets], deck.copies),
-    starKey,
-    format: deck.format,
-    size: deck.size,
-  });
-  useEffect(() => { if (others.status === 'ready') run(); }, [others.status]); // eslint-disable-line react-hooks/exhaustive-deps
-  // After a card is unstarred, analyze again once the new stars are in.
+  const run = () => setApplied({ ...current, format, size, key: keyOf(deck, current, format, size) });
+  useEffect(() => { if (others.status === 'ready') run(); }, [others.status, deck]); // eslint-disable-line react-hooks/exhaustive-deps
   const [rerun, setRerun] = useState(0);
-  useEffect(() => { if (rerun) run(); }, [rerun, starKey, others.sheets]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { if (rerun) run(); }, [rerun]); // eslint-disable-line react-hooks/exhaustive-deps
+  const stats = useMemo(() => applied && analyze(applied.entries, applied), [applied]);
+  const stale = applied && applied.key !== keyOf(deck, current, format, size);
 
-  // Unstar every starred printing of a card, in whichever tab it's in.
-  const setOtherStar = (setKey, id, value) => setOthers((o) => ({
-    ...o,
-    sheets: o.sheets.map((sh) => (sh.set.key !== setKey ? sh
-      : { ...sh, cards: sh.cards.map((c) => (c.id === id ? { ...c, starred: value } : c)) })),
-  }));
+  // Take a card out of the deck, in every printing and tab.
   const remove = (entry) => {
     if (!canEdit) { onUnlock(); return; }
-    for (const { card, set: s } of entry.printings) {
-      if (s.key === set.key) {
-        const current = cards.find((c) => c.id === card.id);
-        if (current?.starred) onUpdate(current, 'starred', false);
-        continue;
-      }
-      const sheet = others.sheets.find((sh) => sh.set.key === s.key);
-      setOtherStar(s.key, card.id, false);
-      saveField({ collection: collectionFor(person, s), card, key: 'starred', value: false, token, columns: sheet.columns, headers: sheet.headers })
-        .catch((err) => {
-          setOtherStar(s.key, card.id, true);
-          setRerun((n) => n + 1);
-          toast(`Couldn't unstar ${card.name}: ${err.message}`);
-        });
-    }
+    for (const p of entry.printings) decks.setCardDeck(p.set.key, p.card, deck, null);
     setRerun((n) => n + 1);
   };
 
-  const stats = useMemo(() => applied && analyze(applied.entries, applied), [applied]);
-  const stale = applied && (applied.format !== deck.format || applied.size !== deck.size
-    || applied.entries.some((e) => (deck.copies[e.name] ?? 1) !== e.copies)
-    || applied.starKey !== starKey);
+  // Copy counts save to the sheet a moment after the last change.
+  const [drafts, setDrafts] = useState({});
+  const timers = useRef({});
+  const commit = (entry, n) => {
+    clearTimeout(timers.current[entry.name]);
+    delete timers.current[entry.name];
+    for (const p of entry.printings) {
+      if (p.legacy) decks.setLegacyCopies(entry.name, n);
+      else decks.setCardDeck(p.set.key, p.card, deck, n);
+    }
+    setDrafts((d) => { const next = { ...d }; delete next[entry.name]; return next; });
+  };
+  const setCopies = (entry, n) => {
+    setDrafts((d) => ({ ...d, [entry.name]: n }));
+    clearTimeout(timers.current[entry.name]);
+    timers.current[entry.name] = setTimeout(() => commit(entry, n), 700);
+  };
+  const flush = (entry) => { if (Object.hasOwn(drafts, entry.name)) commit(entry, drafts[entry.name]); };
+  useEffect(() => () => Object.values(timers.current).forEach(clearTimeout), []);
 
   // Open like the card window: on top of the page, closed by the phone's back gesture.
   useEffect(() => {
@@ -128,16 +93,13 @@ export default function DeckAnalysis({ person, tabs, set, cards, canEdit, token,
   // cancel events reach these handlers too: act only on this window's own.
   const handleClose = (e) => {
     if (e.target !== dialogRef.current) return;
+    for (const entry of current.entries) flush(entry);
     if (window.history.state?.analysis) window.history.back();
     onClose();
   };
 
   const [open, setOpen] = useState(null); // { card, set } for the card window
-  const live = open && open.set.key === set.key ? cards.find((c) => c.id === open.card.id) || open.card : open?.card;
-
-  const setCopies = (name, n) => setDeck((d) => ({ ...d, copies: { ...d.copies, [name]: n } }));
-  const setFormat = (format) => setDeck((d) => ({ ...d, format, size: FORMATS[format].size }));
-  const multiSet = otherSets.length > 0;
+  const live = open && (decks.sheets.find((s) => s.set.key === open.set.key)?.cards.find((c) => c.id === open.card.id) || open.card);
 
   return (
     <dialog
@@ -149,26 +111,31 @@ export default function DeckAnalysis({ person, tabs, set, cards, canEdit, token,
     >
       <div className="analysis-body">
         <button className="close" aria-label="Close" onClick={close}>×</button>
-        <h2>★ {person.name}'s starred cards</h2>
+        <h2>★ {deck}</h2>
         <p className="eyebrow">
-          From {multiSet ? `all of ${person.name}'s sets` : set.label}. Set how many copies of each card at the bottom, then Analyze.
+          {person.name}'s deck, from {multiSet ? `all of ${person.name}'s sets` : set.label}. Set how many copies of each card at the bottom, then Analyze.
         </p>
 
         <div className="analysis-controls">
+          {decks.list.length > 1 && (
+            <label>
+              <span>Deck</span>
+              <select value={deck} onChange={(e) => decks.setActive(e.target.value)}>
+                {decks.list.map((d) => <option key={d.name} value={d.name}>{d.name} ({d.count})</option>)}
+              </select>
+            </label>
+          )}
           <label>
             <span>Format</span>
-            <select value={deck.format} onChange={(e) => setFormat(e.target.value)}>
+            <select value={format} onChange={(e) => decks.setSettings({ format: e.target.value, size: FORMATS[e.target.value].size })}>
               {Object.entries(FORMATS).map(([k, f]) => <option key={k} value={k}>{f.label}</option>)}
             </select>
           </label>
           <label>
             <span>Deck size</span>
             <input
-              type="number" min="1" max="250" inputMode="numeric" value={deck.size}
-              onChange={(e) => {
-                const n = Math.max(1, Math.min(250, Math.round(Number(e.target.value)) || 1));
-                setDeck((d) => ({ ...d, size: n }));
-              }}
+              type="number" min="1" max="250" inputMode="numeric" value={size}
+              onChange={(e) => decks.setSettings({ size: Math.max(1, Math.min(250, Math.round(Number(e.target.value)) || 1)) })}
             />
           </label>
           <button className={`primary${stale ? ' attention' : ''}`} onClick={run} disabled={others.status !== 'ready'}>
@@ -178,21 +145,23 @@ export default function DeckAnalysis({ person, tabs, set, cards, canEdit, token,
         </div>
 
         {others.errors.map((e) => <div key={e} className="notice error">Couldn't load {e}</div>)}
-        {!stats && <div className="notice">Loading {otherSets.map((s) => s.label).join(' and ')}…</div>}
+        {!stats && <div className="notice">Loading {person.name}'s other sets…</div>}
         {stats && stats.uniqueCards === 0 && (
-          <div className="notice">No starred cards yet. Star cards with ☆ in the list, then come back.</div>
+          <div className="notice">No cards in {deck} yet. With {deck} picked, add cards with ☆ in the list, then come back.</div>
         )}
         {stats && stats.uniqueCards > 0 && <Report stats={stats} left={applied.left} />}
 
-        {applied && applied.entries.length > 0 && (
+        {stats && current.entries.length > 0 && (
           <CardList
-            entries={applied.entries}
-            copies={deck.copies}
+            entries={current.entries}
+            drafts={drafts}
             setCopies={setCopies}
+            flush={flush}
             multiSet={multiSet}
             onOpen={(p) => setOpen(p)}
             onRemove={remove}
             canEdit={canEdit}
+            deck={deck}
           />
         )}
       </div>
@@ -208,7 +177,7 @@ export default function DeckAnalysis({ person, tabs, set, cards, canEdit, token,
           set={open.set}
           wiki={wikiLink(open.set, live)}
           canEdit={open.set.key === set.key && canEdit}
-          hasStars={open.set.key === set.key}
+          decks={decks}
           pending={pending}
           onUpdate={onUpdate}
           onClose={() => setOpen(null)}
@@ -256,7 +225,7 @@ function Report({ stats, left }) {
         </div>
       )}
       {left.length > 0 && (
-        <p className="eyebrow">{left.length === 1 ? '1 starred art card or token' : `${left.length} starred art cards and tokens`} left out.</p>
+        <p className="eyebrow">{left.length === 1 ? '1 art card or token in the deck' : `${left.length} art cards and tokens in the deck`} left out.</p>
       )}
 
       <div className="analysis-grid">
@@ -332,7 +301,8 @@ function Report({ stats, left }) {
   );
 }
 
-function CardList({ entries, copies, setCopies, multiSet, onOpen, onRemove, canEdit }) {
+function CardList({ entries, drafts, setCopies, flush, multiSet, onOpen, onRemove, canEdit, deck }) {
+  const count = (e) => drafts[e.name] ?? e.copies;
   const groups = useMemo(() => {
     const g = new Map();
     for (const e of entries) {
@@ -349,26 +319,29 @@ function CardList({ entries, copies, setCopies, multiSet, onOpen, onRemove, canE
   return (
     <section className="panel deck-list">
       <h3>Cards</h3>
+      {!canEdit && <p className="hint">Unlock editing (top right) to change copies or take cards out.</p>}
       {groups.map(([type, list]) => (
         <div key={type} className="deck-group">
-          <h4>{type} <span className="muted">({list.reduce((n, e) => n + (copies[e.name] ?? 1), 0)})</span></h4>
+          <h4>{type} <span className="muted">({list.reduce((n, e) => n + count(e), 0)})</span></h4>
           <ul>
             {list.map((e) => {
               const cost = cardCost(e.card);
-              const n = copies[e.name] ?? 1;
+              const n = count(e);
               return (
                 <li key={e.name} className={n === 0 ? 'out' : ''}>
                   <input
                     type="number" min="0" max="99" inputMode="numeric" className="copies"
-                    aria-label={`Copies of ${e.name}`} value={n}
-                    onChange={(ev) => setCopies(e.name, Math.max(0, Math.min(99, Math.round(Number(ev.target.value)) || 0)))}
+                    aria-label={`Copies of ${e.name}`} value={n} disabled={!canEdit}
+                    title={canEdit ? undefined : 'Unlock editing to change copies'}
+                    onChange={(ev) => setCopies(e, Math.max(0, Math.min(99, Math.round(Number(ev.target.value)) || 0)))}
+                    onBlur={() => flush(e)}
                   />
                   <button className="link deck-name" onClick={() => onOpen(e.printings[0])}>{e.name}</button>
                   <span className="deck-cost">{cost && <Symbols text={cost.cost} />}</span>
                   <button
                     className="unstar"
-                    aria-label={`Unstar ${e.name}`}
-                    title={canEdit ? `Unstar ${e.name} and take it out` : 'Unlock editing to unstar cards'}
+                    aria-label={`Take ${e.name} out of ${deck}`}
+                    title={canEdit ? `Take ${e.name} out of ${deck}` : 'Unlock editing to change decks'}
                     onClick={() => onRemove(e)}
                   >×</button>
                   <span className="deck-tags">

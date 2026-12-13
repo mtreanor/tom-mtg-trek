@@ -1,7 +1,10 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { listTabs, loadSheet, saveField } from './sheet.js';
 import { PEOPLE, SETS, collectionFor, findPerson, findSet, setsInTabs, wikiLink } from './collections.js';
-import { Star, Toggle } from './controls.jsx';
+import { Toggle } from './controls.jsx';
+import { DeckPicker, DeckStar } from './DeckMenu.jsx';
+import { useDecks } from './useDecks.js';
+import { inDeck } from './decks.js';
 import CardModal, { slug } from './CardModal.jsx';
 import DeckAnalysis from './DeckAnalysis.jsx';
 import { COLOR_KEYS, COLOR_NAMES, cardCost, cardInfo, cardType, colorLabel, colorRank, costRank, matchesColors } from './colors.js';
@@ -30,7 +33,7 @@ const SORTS = {
   number: (a, b) => numberKey(a.number) - numberKey(b.number) || naturalCompare(a.number, b.number) || naturalCompare(a.series, b.series),
   series: (a, b) => naturalCompare(a.series, b.series) || a.row - b.row,
   color: (a, b) => (colorRank(a) - colorRank(b) || 0) || naturalCompare(a.name, b.name),
-  starred: (a, b) => Number(b.starred) - Number(a.starred) || a.row - b.row,
+  // starred: the active deck first; see CollectionView.
   cost: (a, b) => costRank(a) - costRank(b) || colorRank(a) - colorRank(b) || naturalCompare(a.name, b.name),
   type: (a, b) => (cardType(a)?.rank ?? 99) - (cardType(b)?.rank ?? 99) || naturalCompare(cardType(a)?.main || '', cardType(b)?.main || '') || naturalCompare(a.name, b.name),
 };
@@ -52,7 +55,7 @@ const SORT_LABELS = {
   type: 'Type',
   color: 'Color',
   owned: 'Owned first',
-  starred: 'Starred first',
+  starred: 'In deck first',
 };
 
 function rarityRank(r) {
@@ -85,7 +88,7 @@ function loadFilters(key) {
       rarity: typeof f.rarity === 'string' ? f.rarity : DEFAULT_FILTERS.rarity,
       colors: Array.isArray(f.colors) ? savedColors(f.colors) : DEFAULT_FILTERS.colors,
       ownership: ['all', 'owned', 'missing'].includes(f.ownership) ? f.ownership : DEFAULT_FILTERS.ownership,
-      starred: f.starred === true,
+      starred: f.starred === true, // only the active deck's cards
       sort: f.sort && Object.hasOwn(SORTS, f.sort.key) && (f.sort.dir === 1 || f.sort.dir === -1) ? f.sort : DEFAULT_FILTERS.sort,
     };
   } catch {
@@ -297,8 +300,24 @@ function CollectionView({ collection }) {
   useEffect(() => { reload(); }, [reload]);
 
   const canEdit = !sheet.readOnly && Boolean(token);
-  // Stars show only on tabs that have a "Starred" column.
-  const hasStars = (sheet.columns?.starred ?? -1) >= 0;
+  const [refreshKey, setRefreshKey] = useState(0);
+  const askUnlock = useCallback(() => {
+    if (sheet.readOnly) toast('Read-only: add this person\'s Apps Script URL in src/collections.js to enable editing.');
+    else { setShowUnlock(true); toast('Unlock editing (top right) to change decks.', 'info'); }
+  }, [sheet.readOnly, toast]);
+  const tokenRejected = useCallback(() => {
+    localStorage.removeItem(TOKEN_KEY);
+    setToken('');
+    setShowUnlock(true);
+    toast('That token was rejected. Enter it again.');
+  }, [TOKEN_KEY, toast]);
+  // Decks show on tabs with a "Decks" (or older "Starred") column.
+  const decks = useDecks({
+    person, set, tabs, sheet, setSheet, token, canEdit, refreshKey, toast,
+    onLocked: askUnlock, onTokenRejected: tokenRejected,
+  });
+  const hasStars = decks.hasDecks;
+  const deck = decks.active;
 
   const setCardField = (id, key, value) =>
     setSheet((s) => ({ ...s, cards: s.cards.map((c) => (c.id === id ? { ...c, [key]: value } : c)) }));
@@ -360,11 +379,13 @@ function CollectionView({ collection }) {
       (!rarity || c.rarity === rarity) &&
       (colors.length === COLOR_KEYS.length || matchesColors(c, colors)) &&
       (ownership === 'all' || (ownership === 'owned' ? c.owned : !c.owned)) &&
-      (!starredOnly || !hasStars || c.starred),
+      (!starredOnly || !hasStars || inDeck(c, deck)),
     );
-    const cmp = SORTS[sort.key];
+    const cmp = sort.key === 'starred'
+      ? (a, b) => Number(inDeck(b, deck)) - Number(inDeck(a, deck)) || a.row - b.row
+      : SORTS[sort.key];
     return list.sort((a, b) => cmp(a, b) * sort.dir);
-  }, [sheet.cards, search, series, rarity, colors, ownership, starredOnly, hasStars, sort]);
+  }, [sheet.cards, search, series, rarity, colors, ownership, starredOnly, hasStars, sort, deck]);
 
   const ownedCount = sheet.cards.filter((c) => c.owned).length;
   const total = sheet.cards.length;
@@ -403,7 +424,7 @@ function CollectionView({ collection }) {
         </div>
         <div className="actions">
           <ThemePicker />
-          <button className="ghost" onClick={reload} disabled={sheet.status === 'loading' || sheet.status === 'refreshing'}>
+          <button className="ghost" onClick={() => { reload(); setRefreshKey((n) => n + 1); }} disabled={sheet.status === 'loading' || sheet.status === 'refreshing'}>
             {sheet.status === 'refreshing' ? 'Refreshing…' : '↻ Refresh'}
           </button>
           {sheet.status === 'loading' || (sheet.status === 'error' && !total) ? null : sheet.readOnly ? (
@@ -448,15 +469,16 @@ function CollectionView({ collection }) {
             </button>
           ))}
         </div>
-        {hasStars && (
-          <div className="segmented" role="group" aria-label="Starred">
-            <button className={starredOnly ? 'active' : ''} aria-pressed={starredOnly} onClick={() => setStarredOnly((v) => !v)}>
-              ★ Starred
-            </button>
-          </div>
-        )}
         {hasStars && sheet.status !== 'loading' && (
-          <button className="ghost analyze-button" onClick={() => setShowAnalysis(true)}>Analyze ★</button>
+          <div className="deck-controls">
+            <DeckPicker decks={decks} />
+            <div className="segmented" role="group" aria-label={`Only ${deck}`}>
+              <button className={starredOnly ? 'active' : ''} aria-pressed={starredOnly} onClick={() => setStarredOnly((v) => !v)} title={`Show only the cards in ${deck}`}>
+                In deck
+              </button>
+            </div>
+            <button className="ghost analyze-button" onClick={() => setShowAnalysis(true)}>Analyze</button>
+          </div>
         )}
         <div className="sort-control">
           <select
@@ -500,7 +522,7 @@ function CollectionView({ collection }) {
                 <SortHeader k="rarity" className="col-rarity">Rarity</SortHeader>
                 <SortHeader k="number" className="col-number">Card #</SortHeader>
                 <SortHeader k="series" className="col-series">Series</SortHeader>
-                {hasStars && <SortHeader k="starred" className="col-star"><span aria-label="Starred">★</span></SortHeader>}
+                {hasStars && <SortHeader k="starred" className="col-star"><span aria-label={`In ${deck}`} title={`In ${deck}`}>★</span></SortHeader>}
               </tr>
             </thead>
             <tbody>
@@ -529,7 +551,7 @@ function CollectionView({ collection }) {
                   <td className="col-series">{card.series}</td>
                   {hasStars && (
                     <td className="col-star">
-                      <Star card={card} pending={pending.has(`${card.id}:starred`)} onChange={(v) => updateCard(card, 'starred', v)} />
+                      <DeckStar card={card} deck={deck} pending={decks.pending.has(`${set.key}:${card.id}`)} onToggle={() => decks.toggle(set.key, card, deck)} />
                     </td>
                   )}
                 </tr>
@@ -550,7 +572,7 @@ function CollectionView({ collection }) {
           set={set}
           wiki={wikiLink(set, selected)}
           canEdit={canEdit}
-          hasStars={hasStars}
+          decks={hasStars ? decks : null}
           pending={pending}
           onUpdate={updateCard}
           onClose={() => setSelectedId(null)}
@@ -560,15 +582,12 @@ function CollectionView({ collection }) {
       {showAnalysis && (
         <DeckAnalysis
           person={person}
-          tabs={tabs || [set.tab]}
           set={set}
-          cards={sheet.cards}
+          decks={decks}
           canEdit={canEdit}
-          token={token}
           pending={pending}
           onUpdate={updateCard}
-          onUnlock={() => { setShowAnalysis(false); setShowUnlock(true); toast('Unlock editing to unstar cards.', 'info'); }}
-          toast={toast}
+          onUnlock={() => { setShowAnalysis(false); askUnlock(); }}
           onClose={() => setShowAnalysis(false)}
           toasts={toastList}
         />

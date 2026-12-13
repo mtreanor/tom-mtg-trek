@@ -1,4 +1,4 @@
-// Deck numbers for the star analysis window: curve, types, colors, roles and
+// Deck numbers for the analysis window: curve, types, colors, roles and
 // land count, for a list of cards with a number of copies each. The targets
 // follow common deck-building guides; they're starting points, not rules.
 import ROLE_DATA from './data/roles.json';

@@ -1,12 +1,14 @@
 import { useEffect, useRef, useState } from 'react';
 import { cardFaces, cardImages, fetchCard } from './scryfall.js';
 import { RulesText, Symbols } from './symbols.jsx';
-import { PriceInput, Star, Toggle, formatPrice } from './controls.jsx';
+import { PriceInput, Toggle, formatPrice } from './controls.jsx';
+import { DeckChips } from './DeckMenu.jsx';
 import { cardReferences, loadReferences } from './references.js';
 
 const NOT_AVAILABLE = '🚫';
 
-export default function CardModal({ card, set, wiki, canEdit, hasStars, pending, onUpdate, onClose, toasts }) {
+// decks: the person's decks (from useDecks), or null where the tab has none.
+export default function CardModal({ card, set, wiki, canEdit, decks, pending, onUpdate, onClose, toasts }) {
   const dialogRef = useRef(null);
   const [state, setState] = useState({ status: 'loading', data: null, error: '' });
   const [face, setFace] = useState(0);
@@ -96,13 +98,16 @@ export default function CardModal({ card, set, wiki, canEdit, hasStars, pending,
 
         <div className="modal-details">
           <p className="eyebrow">{card.series} · #{card.number}</p>
-          <h2 className="modal-title">
-            {hasStars && (
-              <Star card={card} disabled={!canEdit} pending={isPending('starred')} onChange={(v) => onUpdate(card, 'starred', v)} />
-            )}
-            <span>{card.name}</span>
-          </h2>
+          <h2 className="modal-title"><span>{card.name}</span></h2>
           <p className={`rarity-badge r-${slug(card.rarity)}`}>{card.rarity}</p>
+          {decks && (
+            <DeckChips
+              card={card}
+              decks={decks}
+              pending={decks.pending.has(`${set.key}:${card.id}`)}
+              onToggle={(deck) => decks.toggle(set.key, card, deck)}
+            />
+          )}
 
           <section className="panel">
             <h3>My collection</h3>

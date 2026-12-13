@@ -17,24 +17,6 @@ export function Toggle({ checked, onChange, disabled, label, pending }) {
   );
 }
 
-// A star to mark a card; filled when starred.
-export function Star({ card, onChange, disabled, pending }) {
-  const label = card.starred ? `Unstar ${card.name}` : `Star ${card.name}`;
-  return (
-    <button
-      type="button"
-      aria-pressed={card.starred}
-      aria-label={label}
-      title={label}
-      disabled={disabled}
-      className={`star${card.starred ? ' on' : ''}${pending ? ' pending' : ''}`}
-      onClick={() => onChange(!card.starred)}
-    >
-      {card.starred ? '★' : '☆'}
-    </button>
-  );
-}
-
 export function formatPrice(v) {
   if (v === '' || v === null || v === undefined) return '—';
   if (typeof v === 'number') return `$${v.toFixed(2)}`;

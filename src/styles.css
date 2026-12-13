@@ -273,6 +273,33 @@ table.cards { width: 100%; border-collapse: collapse; }
 .col-star { width: 44px; text-align: center; }
 .col-star .sort { text-align: center; padding-left: 0; padding-right: 0; }
 .modal-title { display: flex; align-items: flex-start; gap: 6px; }
+.star.elsewhere { color: var(--accent); opacity: .8; }
+
+/* Decks: the picker in the filter bar, and the chips in the card window. */
+.deck-controls { display: inline-flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+.deck-picker { position: relative; }
+.deck-picker summary {
+  list-style: none; cursor: pointer; display: inline-flex; align-items: center; gap: 6px; min-height: 37px; max-width: 220px;
+  background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius-sm); padding: 6px 26px 6px 10px; position: relative;
+}
+.deck-picker summary::-webkit-details-marker { display: none; }
+.deck-picker summary::after { content: '▾'; position: absolute; right: 9px; color: var(--muted); }
+.deck-picker .deck-star { color: var(--star, #f5c542); }
+.deck-picker-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.deck-count { color: var(--muted); font-size: .8rem; font-variant-numeric: tabular-nums; }
+.theme-menu.deck-menu { left: 0; right: auto; min-width: 240px; max-width: min(320px, calc(100vw - 24px)); }
+.deck-menu .deck-menu-name { flex: 1; overflow: hidden; text-overflow: ellipsis; }
+.deck-menu hr { border: 0; border-top: 1px solid var(--line); margin: 4px 0; width: 100%; }
+.deck-menu .hint { margin: 6px 8px 2px; white-space: normal; font-size: .8rem; color: var(--muted); }
+.deck-form { display: flex; gap: 6px; padding: 4px; }
+.filters .deck-form input { flex: 1 1 auto; min-width: 0; width: 100%; }
+.deck-chips { display: flex; flex-wrap: wrap; gap: 6px; margin: 10px 0 4px; }
+.deck-chips .chip {
+  background: var(--panel); border: 1px solid var(--line); border-radius: 999px; padding: 4px 12px;
+  color: var(--muted); font-size: .85rem;
+}
+.deck-chips .chip.on { color: var(--text); border-color: var(--star, #f5c542); background: color-mix(in srgb, var(--star, #f5c542) 14%, var(--panel)); }
+.deck-chips .chip.pending { opacity: .5; }
 .modal-title .star { font-size: 1.5rem; margin-top: 1px; }
 @media (max-width: 760px) {
   /* Room for the star column at the end of each row. */

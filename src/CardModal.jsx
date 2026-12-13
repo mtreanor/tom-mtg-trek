@@ -2,10 +2,11 @@ import { useEffect, useRef, useState } from 'react';
 import { cardFaces, cardImages, fetchCard } from './scryfall.js';
 import { RulesText, Symbols } from './symbols.jsx';
 import { PriceInput, Toggle, formatPrice } from './controls.jsx';
+import { SHOWS, cardReferences, loadReferences } from './references.js';
 
 const NOT_AVAILABLE = '🚫';
 
-export default function CardModal({ card, wiki, canEdit, pending, onUpdate, onClose, toasts }) {
+export default function CardModal({ card, set, wiki, canEdit, pending, onUpdate, onClose, toasts }) {
   const dialogRef = useRef(null);
   const [state, setState] = useState({ status: 'loading', data: null, error: '' });
   const [face, setFace] = useState(0);
@@ -41,6 +42,15 @@ export default function CardModal({ card, wiki, canEdit, pending, onUpdate, onCl
     return () => { cancelled = true; };
     // Re-fetch only when the identity of the card changes, not on edits.
   }, [card.id, card.name, card.number, card.series]);
+
+  // What the card refers to, for sets that have that (Star Trek).
+  const [refData, setRefData] = useState(null);
+  useEffect(() => {
+    let cancelled = false;
+    loadReferences(set?.references).then((d) => !cancelled && setRefData(d)).catch(() => {});
+    return () => { cancelled = true; };
+  }, [set?.references]);
+  const refs = cardReferences(refData, set, card);
 
   const { data } = state;
   const images = cardImages(data, 'large');
@@ -104,6 +114,8 @@ export default function CardModal({ card, wiki, canEdit, pending, onUpdate, onCl
             </div>
           </section>
 
+          {refs && <References refs={refs} wiki={wiki} wikiName={set.wiki.name} />}
+
           {data && (
             <section className="panel">
               <h3>Card</h3>
@@ -136,7 +148,7 @@ export default function CardModal({ card, wiki, canEdit, pending, onUpdate, onCl
                     View on Scryfall ↗
                   </a>
                 )}
-                {wiki && (
+                {wiki && !refs && (
                   <a className="external" href={wiki.href} target="_blank" rel="noreferrer"
                     title={`Search ${wiki.name} for “${wiki.query}”`}>
                     Look up on {wiki.name} ↗
@@ -172,4 +184,46 @@ function ToggleRow({ label, field, card, canEdit, isPending, onUpdate, disabled,
 
 export function slug(s) {
   return String(s || '').toLowerCase().replace(/[^a-z]+/g, '-');
+}
+
+// Shows the card comes from (as Wizards tags it), its wiki page, and where its
+// flavor-text quote is from. Falls back to a wiki search when there's no page.
+function References({ refs, wiki, wikiName }) {
+  const { shows, page, quote, also } = refs;
+  if (!shows.length && !page && !quote && !wiki) return null;
+  return (
+    <section className="panel references">
+      <h3>References</h3>
+      {shows.length > 0 && (
+        <p className="shows">
+          {shows.map((s) => <span key={s} className="show-badge" title={`Star Trek: ${SHOWS[s] || s}`}>{SHOWS[s] || s}</span>)}
+        </p>
+      )}
+      {page && (
+        <p className="ref-page">
+          <a href={page.url} target="_blank" rel="noreferrer">{page.title} ↗</a>
+          {page.summary && <span className="ref-summary">{page.summary}</span>}
+        </p>
+      )}
+      {also.map((a) => (
+        <p key={a.title} className="ref-page"><a href={a.url} target="_blank" rel="noreferrer">{a.title} ↗</a></p>
+      ))}
+      {quote && (
+        <p className="ref-quote">
+          Quote from {quote.speakerUrl
+            ? <a href={quote.speakerUrl} target="_blank" rel="noreferrer">{quote.speaker}</a>
+            : quote.speaker}
+          {quote.episode && (
+            <>, in <a href={quote.episodeUrl} target="_blank" rel="noreferrer">“{quote.episode}”</a></>
+          )}
+        </p>
+      )}
+      {!page && wiki && (
+        <p className="ref-page">
+          <a href={wiki.href} target="_blank" rel="noreferrer">Search {wikiName} for “{wiki.query}” ↗</a>
+        </p>
+      )}
+      <p className="hint">Shows from Wizards’ card gallery; pages from {wikiName}.</p>
+    </section>
+  );
 }

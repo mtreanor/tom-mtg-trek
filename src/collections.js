@@ -17,12 +17,13 @@
 export const SETS = [
   {
     key: 'startrek', tab: 'startrek', label: 'Star Trek', icon: '🖖',
+    references: 'startrek', // src/data/startrek-references.json, from scripts/build-references.mjs
     wiki: {
       name: 'Memory Alpha',
       url: 'https://memory-alpha.fandom.com',
       // "Captain Benjamin Sisko" -> "Benjamin Sisko", "U.S.S. Enterprise" -> "USS Enterprise"
       title: (name) => name
-        .replace(/^(Captain|Commander|Lieutenant|Ensign|Admiral|Chief|Dr\.|Doctor)\s+/i, '')
+        .replace(/^(Lieutenant junior grade|Lieutenant Commander|Lt\. Commander|Lt\. Cmdr\.|Fleet Captain|Grand Nagus|Captain|Commander|Cmdr\.|Lieutenant|Lt\.|Ensign|Admiral|Commodore|Chief|Dr\.|Doctor|Mr\.|Subcommander|Constable|Ambassador|Chancellor|General|Kai|Gul|Legate|Professor)\s+/i, '')
         .replace(/\bU\.S\.S\./g, 'USS'),
     },
   },
@@ -74,22 +75,30 @@ export function collectionFor(person, set) {
   };
 }
 
+// What a card depicts, for looking it up: "Brad Boimler, Eager Ensign" ->
+// "Brad Boimler"; "Dr. Leonard "Bones" McCoy (Showcase)" -> "Leonard McCoy"
+// (with the set's own title rule, which drops ranks for Star Trek).
+export function subjectName(set, name) {
+  let subject = String(name || '')
+    .split(' // ')[0]
+    .replace(/\s+Art Card\b.*$/i, '')
+    .replace(/\s*\([^)]*\)/g, '') // (Showcase), (0320)
+    .replace(/\s*"[^"]*"/g, '') // Leonard "Bones" McCoy -> Leonard McCoy
+    .split(/,\s/)[0] // drop the epithet: "Spock, Science Officer" (not "70,000")
+    .split(' - ')[0] // drop a Commander card's alternate name
+    .replace(/\s+/g, ' ')
+    .trim();
+  if (set?.wiki?.title) subject = set.wiki.title(subject).trim();
+  return subject;
+}
+
 // A link that searches the set's wiki for what a card depicts. The wiki opens
 // the page directly when one has exactly that title, and lists results when
 // not. Basic lands and tokens ("Island", "Treasure") get no link.
 export function wikiLink(set, card) {
   const wiki = set?.wiki;
   if (!wiki || /^(Basic Land|Token)$/i.test(card.rarity || '')) return null;
-  let name = String(card.name || '')
-    .split(' // ')[0]
-    .replace(/\s+Art Card\b.*$/i, '')
-    .replace(/\s*\([^)]*\)/g, '') // (Showcase), (0320)
-    .replace(/\s*"[^"]*"/g, '') // Leonard "Bones" McCoy -> Leonard McCoy
-    .split(',')[0] // drop the epithet: "Spock, Science Officer"
-    .split(' - ')[0] // drop a Commander card's alternate name
-    .replace(/\s+/g, ' ')
-    .trim();
-  if (wiki.title) name = wiki.title(name).trim();
+  const name = subjectName(set, card.name);
   if (!name) return null;
   const search = new URLSearchParams({ search: name, go: 'Go' });
   return { name: wiki.name, query: name, href: `${wiki.url}/wiki/Special:Search?${search}` };

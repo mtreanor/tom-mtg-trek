@@ -203,6 +203,13 @@ table.cards { width: 100%; border-collapse: collapse; }
 .eyebrow { margin: 0; color: var(--muted); font-size: .82rem; }
 .panel { margin-top: 16px; padding: 14px 16px; border: 1px solid var(--line); border-radius: var(--radius); background: var(--panel); }
 .panel h3 { margin: 0 0 10px; font-size: .78rem; text-transform: uppercase; letter-spacing: .08em; color: var(--muted); }
+.references p { margin: 0 0 8px; }
+.shows { display: flex; flex-wrap: wrap; gap: 6px; }
+.show-badge { font-size: .78rem; padding: 2px 9px; border-radius: 999px; border: 1px solid #5cc8d655; color: var(--accent-2); background: #5cc8d612; }
+.ref-page a, .ref-quote a { color: var(--accent-2); }
+.ref-summary { display: block; color: var(--muted); font-size: .85rem; margin-top: 2px; }
+.ref-quote { font-size: .9rem; }
+.references .hint { margin-top: 10px; font-size: .75rem; }
 .toggle-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px 16px; }
 .toggle-row { display: flex; align-items: center; gap: 10px; }
 .toggle-row.muted span { color: var(--muted); }

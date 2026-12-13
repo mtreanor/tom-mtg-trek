@@ -1,0 +1,168 @@
+{
+  "Borg Cube": {
+    "page": "Borg cube"
+  },
+  "Ceti Eel": {
+    "page": "Ceti eel"
+  },
+  "Chang": {
+    "page": "Chang (General)"
+  },
+  "Chekov and McCoy": {
+    "page": "",
+    "also": [
+      "Pavel Chekov (alternate reality)",
+      "Leonard McCoy (alternate reality)"
+    ]
+  },
+  "Commander Data": {
+    "page": "Data"
+  },
+  "Culber and Stamets": {
+    "page": "",
+    "also": [
+      "Hugh Culber",
+      "Paul Stamets"
+    ]
+  },
+  "Daniels": {
+    "page": "Daniels (Crewman)"
+  },
+  "Dathon and Picard at El-Adrel": {
+    "page": "Darmok (episode)"
+  },
+  "David and Carol Marcus": {
+    "page": "",
+    "also": [
+      "David Marcus",
+      "Carol Marcus"
+    ]
+  },
+  "Enterprise NX-01": {
+    "page": "Enterprise (NX-01)"
+  },
+  "Georgiou": {
+    "page": "Philippa Georgiou (mirror)"
+  },
+  "Gray and Adira": {
+    "page": "",
+    "also": [
+      "Gray Tal",
+      "Adira Tal"
+    ]
+  },
+  "H.M.S. Bounty": {
+    "page": "HMS Bounty"
+  },
+  "Humpback Whales": {
+    "page": "Humpback whale"
+  },
+  "I.K.S. Negh'Var": {
+    "page": "IKS Negh'Var"
+  },
+  "Janeway": {
+    "page": "Kathryn Janeway"
+  },
+  "Jean-Luc": {
+    "page": "Jean-Luc Picard"
+  },
+  "Jurati": {
+    "page": "Agnes Jurati"
+  },
+  "Khaaaaaaaaaaaannn!": {
+    "page": "Star Trek II: The Wrath of Khan"
+  },
+  "Khan": {
+    "page": "Khan Noonien Singh",
+    "KEL": "Khan Noonien Singh (alternate reality)"
+  },
+  "Kirk": {
+    "page": "James T. Kirk",
+    "KEL": "James T. Kirk (alternate reality)"
+  },
+  "Klingon Warrior Token": {
+    "page": "Klingon"
+  },
+  "La Forge": {
+    "page": "Geordi La Forge"
+  },
+  "McCoy": {
+    "page": "Leonard McCoy",
+    "KEL": "Leonard McCoy (alternate reality)"
+  },
+  "Pah-Wraith": {
+    "page": "Pah-wraith"
+  },
+  "Pike": {
+    "page": "Christopher Pike"
+  },
+  "Porthos Token": {
+    "page": "Porthos"
+  },
+  "Pulaski": {
+    "page": "Katherine Pulaski"
+  },
+  "Rom and Leeta": {
+    "page": "",
+    "also": [
+      "Rom",
+      "Leeta"
+    ]
+  },
+  "Rutherford": {
+    "page": "Sam Rutherford"
+  },
+  "S.S. Botany Bay": {
+    "page": "SS Botany Bay"
+  },
+  "Salt Vampire": {
+    "page": "M-113 creature"
+  },
+  "Scotty": {
+    "page": "Montgomery Scott",
+    "KEL": "Montgomery Scott (alternate reality)"
+  },
+  "Spock": {
+    "KEL": "Spock (alternate reality)"
+  },
+  "Sulu": {
+    "page": "Hikaru Sulu",
+    "KEL": "Hikaru Sulu (alternate reality)"
+  },
+  "The Borg Queen": {
+    "page": "Borg Queen"
+  },
+  "The Destruction of Praxis": {
+    "page": "Praxis"
+  },
+  "The Unicomplex": {
+    "page": "Unicomplex"
+  },
+  "Troi": {
+    "page": "Deanna Troi"
+  },
+  "USS Defiant": {
+    "page": "",
+    "TOS": "USS Defiant (NCC-1764)",
+    "DS9": "USS Defiant (2370)"
+  },
+  "USS Excelsior": {
+    "page": "USS Excelsior (NX-2000)"
+  },
+  "USS Farragut": {
+    "page": "USS Farragut (NCC-1647)"
+  },
+  "USS Prometheus": {
+    "page": "USS Prometheus (Prometheus class)"
+  },
+  "USS Reliant": {
+    "page": "USS Reliant (NCC-1864)"
+  },
+  "USS Stargazer": {
+    "page": "USS Stargazer (NCC-2893)"
+  },
+  "Uhura": {
+    "page": "Nyota Uhura",
+    "KEL": "Nyota Uhura (alternate reality)"
+  }
+}

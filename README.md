@@ -72,6 +72,31 @@ tabs and serves the one named in each request. An older script only exposes its 
 tab: the site then shows just that tab's set (if it's named like one), and refuses to
 load any other rather than show the wrong list.
 
+## Card references (Star Trek)
+
+The card window's **References** section shows which shows a card comes from, its
+Memory Alpha page with a one-line summary, and the episode its flavor-text quote is
+from. It comes from `src/data/startrek-references.json`, which
+`scripts/build-references.mjs` builds from:
+
+- `scripts/data/startrek-series.json`: the show tags from Wizards' Star Trek card
+  image gallery, saved once.
+- Scryfall, for each card's name and flavor text.
+- Memory Alpha, for exact page titles and quote searches (about one request a second,
+  so a run takes 10 to 15 minutes).
+- `scripts/data/startrek-overrides.json`: corrections for names that don't match a page
+  by themselves, keyed by the name the card shows (`"Kirk"`). `page` is the page for
+  every card with that name (`""` for none), a show code (`"KEL"`) is the page for that
+  show's cards, and `also` lists extra pages.
+
+```bash
+node scripts/build-references.mjs
+```
+
+It ends by listing the names it couldn't place; add the ones that matter to the
+overrides file and run it again. Cards without a page fall back to a Memory Alpha
+search link.
+
 ## 1. Set up the Apps Script (in Google Sheets)
 
 1. Open the sheet → **Extensions → Apps Script**.

@@ -502,6 +502,7 @@ function CollectionView({ collection }) {
           toasts={toastList}
           key={selected.id}
           card={selected}
+          set={set}
           wiki={wikiLink(set, selected)}
           canEdit={canEdit}
           pending={pending}

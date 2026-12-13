@@ -15,8 +15,21 @@
 // spreadsheet (scripts/build-set-csv.mjs builds the card list).
 
 export const SETS = [
-  { key: 'startrek', tab: 'startrek', label: 'Star Trek', icon: '🖖' },
-  { key: 'tmnt', tab: 'tmnt', label: 'TMNT', icon: '🐢' },
+  {
+    key: 'startrek', tab: 'startrek', label: 'Star Trek', icon: '🖖',
+    wiki: {
+      name: 'Memory Alpha',
+      url: 'https://memory-alpha.fandom.com',
+      // "Captain Benjamin Sisko" -> "Benjamin Sisko", "U.S.S. Enterprise" -> "USS Enterprise"
+      title: (name) => name
+        .replace(/^(Captain|Commander|Lieutenant|Ensign|Admiral|Chief|Dr\.|Doctor)\s+/i, '')
+        .replace(/\bU\.S\.S\./g, 'USS'),
+    },
+  },
+  {
+    key: 'tmnt', tab: 'tmnt', label: 'TMNT', icon: '🐢',
+    wiki: { name: 'TMNTPedia', url: 'https://turtlepedia.fandom.com' },
+  },
 ];
 
 //   slug          URL name: lowercase letters, digits and dashes
@@ -59,4 +72,25 @@ export function collectionFor(person, set) {
     appsScriptUrl: person.appsScriptUrl,
     tab: set.tab,
   };
+}
+
+// A link that searches the set's wiki for what a card depicts. The wiki opens
+// the page directly when one has exactly that title, and lists results when
+// not. Basic lands and tokens ("Island", "Treasure") get no link.
+export function wikiLink(set, card) {
+  const wiki = set?.wiki;
+  if (!wiki || /^(Basic Land|Token)$/i.test(card.rarity || '')) return null;
+  let name = String(card.name || '')
+    .split(' // ')[0]
+    .replace(/\s+Art Card\b.*$/i, '')
+    .replace(/\s*\([^)]*\)/g, '') // (Showcase), (0320)
+    .replace(/\s*"[^"]*"/g, '') // Leonard "Bones" McCoy -> Leonard McCoy
+    .split(',')[0] // drop the epithet: "Spock, Science Officer"
+    .split(' - ')[0] // drop a Commander card's alternate name
+    .replace(/\s+/g, ' ')
+    .trim();
+  if (wiki.title) name = wiki.title(name).trim();
+  if (!name) return null;
+  const search = new URLSearchParams({ search: name, go: 'Go' });
+  return { name: wiki.name, query: name, href: `${wiki.url}/wiki/Special:Search?${search}` };
 }

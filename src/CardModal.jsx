@@ -5,7 +5,7 @@ import { PriceInput, Toggle, formatPrice } from './controls.jsx';
 
 const NOT_AVAILABLE = '🚫';
 
-export default function CardModal({ card, canEdit, pending, onUpdate, onClose, toasts }) {
+export default function CardModal({ card, wiki, canEdit, pending, onUpdate, onClose, toasts }) {
   const dialogRef = useRef(null);
   const [state, setState] = useState({ status: 'loading', data: null, error: '' });
   const [face, setFace] = useState(0);
@@ -130,11 +130,19 @@ export default function CardModal({ card, canEdit, pending, onUpdate, onClose, t
                   {formatPrice(data.prices?.usd_foil ? Number(data.prices.usd_foil) : '')} foil
                 </dd>
               </dl>
-              {data.scryfall_uri && (
-                <a className="external" href={data.scryfall_uri} target="_blank" rel="noreferrer">
-                  View on Scryfall ↗
-                </a>
-              )}
+              <div className="external-links">
+                {data.scryfall_uri && (
+                  <a className="external" href={data.scryfall_uri} target="_blank" rel="noreferrer">
+                    View on Scryfall ↗
+                  </a>
+                )}
+                {wiki && (
+                  <a className="external" href={wiki.href} target="_blank" rel="noreferrer"
+                    title={`Search ${wiki.name} for “${wiki.query}”`}>
+                    Look up on {wiki.name} ↗
+                  </a>
+                )}
+              </div>
             </section>
           )}
         </div>

@@ -198,7 +198,8 @@ table.cards { width: 100%; border-collapse: collapse; }
 .facts { display: grid; grid-template-columns: max-content 1fr; gap: 4px 14px; margin: 14px 0 0; font-size: .88rem; }
 .facts dt { color: var(--muted); }
 .facts dd { margin: 0; }
-.external { display: inline-block; margin-top: 12px; color: var(--accent-2); }
+.external { display: inline-block; color: var(--accent-2); }
+.external-links { display: flex; flex-wrap: wrap; gap: 8px 18px; margin-top: 12px; }
 
 @media (max-width: 720px) {
   .modal { width: 100vw; max-width: 100vw; height: 100dvh; max-height: 100dvh; margin: 0; border-radius: 0; border: 0; }

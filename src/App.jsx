@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { listTabs, loadSheet, saveField } from './sheet.js';
-import { PEOPLE, SETS, collectionFor, findPerson, findSet, setsInTabs } from './collections.js';
+import { PEOPLE, SETS, collectionFor, findPerson, findSet, setsInTabs, wikiLink } from './collections.js';
 import { Toggle } from './controls.jsx';
 import CardModal, { slug } from './CardModal.jsx';
 
@@ -486,6 +486,7 @@ function CollectionView({ collection }) {
           toasts={toastList}
           key={selected.id}
           card={selected}
+          wiki={wikiLink(set, selected)}
           canEdit={canEdit}
           pending={pending}
           onUpdate={updateCard}

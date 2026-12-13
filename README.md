@@ -44,6 +44,9 @@ they need edit access to that spreadsheet.
 
 1. Add an entry to `SETS` in `src/collections.js`: a `key` (used in the URL), the `tab`
    name, a `label` and an `icon`.
+   Optionally add a `wiki` (`name` and `url` of a MediaWiki/Fandom wiki) to show a
+   "Look up on …" link in the card window; a `title` function can adjust the search
+   term (Star Trek's drops ranks like "Captain").
 2. Build the card list. `scripts/build-set-csv.mjs` writes every card of one or more
    Scryfall sets as a CSV in the sheet's column layout:
 

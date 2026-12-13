@@ -208,3 +208,8 @@ html[data-theme="mirage"] .panel h3 { font-family: var(--font-display); color: v
 
 /* Drop-down menus stay square in every theme. */
 .theme-menu, .theme-menu button, .color-menu, .color-menu button { border-radius: 0; }
+@media (max-width: 760px) {
+  html[data-theme="tng"] .panel,
+  html[data-theme="tng"] .notice,
+  html[data-theme="tng"] .table-wrap { border-left-width: 8px; }
+}

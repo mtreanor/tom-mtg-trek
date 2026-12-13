@@ -269,3 +269,17 @@ table.cards { width: 100%; border-collapse: collapse; }
 .col-star .sort { text-align: center; padding-left: 0; padding-right: 0; }
 .modal-title { display: flex; align-items: flex-start; gap: 6px; }
 .modal-title .star { font-size: 1.5rem; margin-top: 1px; }
+@media (max-width: 760px) {
+  /* Room for the star column at the end of each row. */
+  .cards td.col-star, .cards th.col-star { width: 34px; padding-left: 2px; padding-right: 4px; }
+  .cards .col-owned { width: 52px; }
+  .cards td.col-owned { padding-right: 2px; }
+  .cards .col-rarity { width: 80px; }
+  .cards .col-rarity .rarity-badge { font-size: .66rem; padding: 2px 6px; }
+  .cards .col-color { width: 40px; }
+  .star { font-size: 1.15rem; padding: 2px; }
+  .cards th .sort { padding: 10px 6px; }
+  .cards td { padding-left: 6px; padding-right: 6px; }
+  .cards .card-name { overflow-wrap: anywhere; }
+  html:root .cards th.col-color .sort { font-size: 0; } /* stays the 🎨 icon in every theme */
+}

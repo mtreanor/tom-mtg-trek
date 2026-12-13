@@ -475,12 +475,12 @@ function CollectionView({ collection }) {
             <thead>
               <tr>
                 <SortHeader k="owned" className="col-owned">Have</SortHeader>
-                {hasStars && <SortHeader k="starred" className="col-star"><span aria-label="Starred">★</span></SortHeader>}
                 <SortHeader k="name">Name</SortHeader>
                 <SortHeader k="color" className="col-color">Color</SortHeader>
                 <SortHeader k="rarity" className="col-rarity">Rarity</SortHeader>
                 <SortHeader k="number" className="col-number">Card #</SortHeader>
                 <SortHeader k="series" className="col-series">Series</SortHeader>
+                {hasStars && <SortHeader k="starred" className="col-star"><span aria-label="Starred">★</span></SortHeader>}
               </tr>
             </thead>
             <tbody>
@@ -494,11 +494,6 @@ function CollectionView({ collection }) {
                       onChange={(v) => updateCard(card, 'owned', v)}
                     />
                   </td>
-                  {hasStars && (
-                    <td className="col-star">
-                      <Star card={card} pending={pending.has(`${card.id}:starred`)} onChange={(v) => updateCard(card, 'starred', v)} />
-                    </td>
-                  )}
                   <td>
                     <button className="card-name" onClick={() => setSelectedId(card.id)}>{card.name}</button>
                     <span className="mobile-meta">
@@ -511,6 +506,11 @@ function CollectionView({ collection }) {
                   <td className="col-rarity"><span className={`rarity-badge r-${slug(card.rarity)}`}>{card.rarity}</span></td>
                   <td className="col-number mono">{card.number}</td>
                   <td className="col-series">{card.series}</td>
+                  {hasStars && (
+                    <td className="col-star">
+                      <Star card={card} pending={pending.has(`${card.id}:starred`)} onChange={(v) => updateCard(card, 'starred', v)} />
+                    </td>
+                  )}
                 </tr>
               ))}
               {visible.length === 0 && (

@@ -81,34 +81,38 @@ html[data-theme="tng"] .set-buttons a { background: var(--lcars-tan); color: #00
 html[data-theme="tng"] .set-buttons a.active { background: var(--accent); border-color: var(--accent); }
 
 /* ---- Star Trek: Deep Space Nine ----
- * Ops on a Cardassian station: near-black brown metal, amber and salmon
- * display graphics with cream type, rust trim and teal-green screens. */
+ * Palette: plum #4d3238, lavender #a4aed7, slate blue #7f86a4, gunmetal
+ * #55585a, oxblood #3f2728, over the station's near-black metal. */
 html[data-theme="ds9"] {
   --font-body: "Oxanium", "Segoe UI", sans-serif;
   --font-display: "Oxanium", "Segoe UI", sans-serif;
   --display-case: uppercase; --display-spacing: .08em; --display-weight: 600;
   --radius: 4px; --radius-sm: 3px; --radius-pill: 4px;
-  --bg: #0d0b09; --bg-2: #16120f; --panel: #1a1512; --line: #3b2e26;
-  --text: #efe0c9; --muted: #b08a74; --heading: #e3a18c;
-  --accent: #e3a18c; --on-accent: #1b0f0a; --accent-2: #7fb8ad;
-  --danger: #e0563f; --danger-bg: #2e140f; --danger-text: #ffd2c4;
-  --info-bg: #10231f; --info-text: #cfeee7;
-  --selected: #3d2b21;
-  --table-bg: #120f0dcc; --row-line: #261e19; --row-hover: #221a15;
-  --toggle-off: #3b2e26; --knob: #efe0c9;
-  --shadow: #000000cc; --backdrop: #050302c7;
-  --glow-1: #3a2318; --glow-2: #0f2723;
-  --r-common: #c9b8a6; --r-uncommon: #8fc2b8; --r-rare: #e8c070; --r-mythic: #ff8a5c; --r-special: #c9a0dc; --r-land: #9cc98a;
+  --ds9-plum: #4d3238; --ds9-lavender: #a4aed7; --ds9-slate: #7f86a4; --ds9-gunmetal: #55585a; --ds9-oxblood: #3f2728;
+  --bg: #121013; --bg-2: #1a1619; --panel: #1e1a1d; --line: #3a3438;
+  --text: #e8e6ee; --muted: #9a9db0; --heading: var(--ds9-lavender);
+  --accent: var(--ds9-lavender); --on-accent: #17151f; --accent-2: #9aa3c8;
+  --danger: #e0605a; --danger-bg: #3f2728; --danger-text: #ffd4d0;
+  --info-bg: #23263a; --info-text: #dfe3f7;
+  --selected: var(--ds9-plum); --selected-text: #f1e9ec;
+  --table-bg: #161317cc; --row-line: #2a2529; --row-hover: #241e22;
+  --toggle-off: var(--ds9-gunmetal); --knob: #e8e6ee;
+  --shadow: #000000cc; --backdrop: #0a0709c7;
+  --glow-1: #4d323866; --glow-2: #3f272855;
+  --r-common: #c4c6d0; --r-uncommon: var(--ds9-lavender); --r-rare: #e2c27a; --r-mythic: #e98a6a; --r-special: #c9a3d9; --r-land: #9cc6a0;
 }
 html[data-theme="ds9"] .topbar {
   padding-bottom: 14px;
-  background: repeating-linear-gradient(90deg, var(--accent) 0 38px, transparent 38px 44px, #a67763 44px 60px, transparent 60px 66px)
-    bottom / 100% 4px no-repeat;
+  background: repeating-linear-gradient(90deg, var(--ds9-lavender) 0 46px, transparent 46px 52px,
+    var(--ds9-slate) 52px 74px, transparent 74px 80px, var(--ds9-plum) 80px 112px, transparent 112px 118px) bottom / 100% 5px no-repeat;
 }
 html[data-theme="ds9"] .panel,
-html[data-theme="ds9"] .notice { border-top: 3px solid var(--accent); }
-html[data-theme="ds9"] .panel h3 { color: var(--accent-2); }
-html[data-theme="ds9"] .cards th { border-bottom: 2px solid #a67763; }
+html[data-theme="ds9"] .notice { border-top: 3px solid var(--ds9-plum); background: linear-gradient(180deg, #4d323826, transparent 70px), var(--panel); }
+html[data-theme="ds9"] .panel h3 { color: var(--ds9-lavender); }
+html[data-theme="ds9"] .cards th { background: var(--ds9-plum); border-bottom: 2px solid var(--ds9-oxblood); }
+html[data-theme="ds9"] .cards th .sort { color: #e6dce4; }
+html[data-theme="ds9"] .cards th .sort-arrow { color: var(--ds9-lavender); }
+html[data-theme="ds9"] .set-buttons a.active { background: var(--ds9-plum); border-color: var(--ds9-plum); color: #f1e9ec; }
 
 /* ---- TMNT: the 1987 cartoon ----
  * The logo's bright green and red, sewer-brick orange from the title cards,

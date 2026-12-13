@@ -564,8 +564,11 @@ function CollectionView({ collection }) {
           set={set}
           cards={sheet.cards}
           canEdit={canEdit}
+          token={token}
           pending={pending}
           onUpdate={updateCard}
+          onUnlock={() => { setShowAnalysis(false); setShowUnlock(true); toast('Unlock editing to unstar cards.', 'info'); }}
+          toast={toast}
           onClose={() => setShowAnalysis(false)}
           toasts={toastList}
         />

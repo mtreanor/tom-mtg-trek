@@ -89,7 +89,8 @@ mana curve, card types, roles (ramp, card draw, removal, board wipes, counterspe
 against typical targets, and colored mana symbols against the sources that make them.
 Printings of the same card share one entry. Pick a format (Commander, 60-card,
 Limited) and deck size, set how many copies of each card at the bottom, then click
-**Analyze** again. Copies, format and size are kept in the browser, per person.
+**Analyze** again. A card's **×** unstars it (in every tab it's starred in) and
+analyzes again right away; that needs editing unlocked. Copies, format and size are kept in the browser, per person.
 Roles come from Scryfall's community card tags (`scripts/build-roles.mjs`); the
 targets are in `src/analysis.js`.
 

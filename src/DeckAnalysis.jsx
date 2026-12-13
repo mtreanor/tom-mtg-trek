@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { collectionFor, setsInTabs, wikiLink } from './collections.js';
-import { loadSheet } from './sheet.js';
+import { loadSheet, saveField } from './sheet.js';
 import { COLOR_NAMES, cardCost, cardType } from './colors.js';
 import { CURVE, FORMATS, ROLES, analyze, cardRoles, deckName, playable, roleLabels } from './analysis.js';
 import { Symbols } from './symbols.jsx';
@@ -45,7 +45,7 @@ function gather(sheets, copies) {
   return { entries, left };
 }
 
-export default function DeckAnalysis({ person, tabs, set, cards, canEdit, pending, onUpdate, onClose, toasts }) {
+export default function DeckAnalysis({ person, tabs, set, cards, canEdit, token, pending, onUpdate, onUnlock, toast, onClose, toasts }) {
   const dialogRef = useRef(null);
   const [deck, setDeck] = useState(() => loadDeck(person.slug));
   useEffect(() => { localStorage.setItem(deckKey(person.slug), JSON.stringify(deck)); }, [person.slug, deck]);
@@ -60,7 +60,7 @@ export default function DeckAnalysis({ person, tabs, set, cards, canEdit, pendin
       const sheets = [];
       const errors = [];
       results.forEach((r, i) => (r.status === 'fulfilled'
-        ? sheets.push({ set: otherSets[i], cards: r.value.cards })
+        ? sheets.push({ set: otherSets[i], cards: r.value.cards, columns: r.value.columns, headers: r.value.headers })
         : errors.push(`${otherSets[i].label}: ${r.reason?.message || 'could not load'}`)));
       setOthers({ status: 'ready', sheets, errors });
     });
@@ -77,6 +77,35 @@ export default function DeckAnalysis({ person, tabs, set, cards, canEdit, pendin
     size: deck.size,
   });
   useEffect(() => { if (others.status === 'ready') run(); }, [others.status]); // eslint-disable-line react-hooks/exhaustive-deps
+  // After a card is unstarred, analyze again once the new stars are in.
+  const [rerun, setRerun] = useState(0);
+  useEffect(() => { if (rerun) run(); }, [rerun, starKey, others.sheets]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  // Unstar every starred printing of a card, in whichever tab it's in.
+  const setOtherStar = (setKey, id, value) => setOthers((o) => ({
+    ...o,
+    sheets: o.sheets.map((sh) => (sh.set.key !== setKey ? sh
+      : { ...sh, cards: sh.cards.map((c) => (c.id === id ? { ...c, starred: value } : c)) })),
+  }));
+  const remove = (entry) => {
+    if (!canEdit) { onUnlock(); return; }
+    for (const { card, set: s } of entry.printings) {
+      if (s.key === set.key) {
+        const current = cards.find((c) => c.id === card.id);
+        if (current?.starred) onUpdate(current, 'starred', false);
+        continue;
+      }
+      const sheet = others.sheets.find((sh) => sh.set.key === s.key);
+      setOtherStar(s.key, card.id, false);
+      saveField({ collection: collectionFor(person, s), card, key: 'starred', value: false, token, columns: sheet.columns, headers: sheet.headers })
+        .catch((err) => {
+          setOtherStar(s.key, card.id, true);
+          setRerun((n) => n + 1);
+          toast(`Couldn't unstar ${card.name}: ${err.message}`);
+        });
+    }
+    setRerun((n) => n + 1);
+  };
 
   const stats = useMemo(() => applied && analyze(applied.entries, applied), [applied]);
   const stale = applied && (applied.format !== deck.format || applied.size !== deck.size
@@ -162,6 +191,8 @@ export default function DeckAnalysis({ person, tabs, set, cards, canEdit, pendin
             setCopies={setCopies}
             multiSet={multiSet}
             onOpen={(p) => setOpen(p)}
+            onRemove={remove}
+            canEdit={canEdit}
           />
         )}
       </div>
@@ -301,7 +332,7 @@ function Report({ stats, left }) {
   );
 }
 
-function CardList({ entries, copies, setCopies, multiSet, onOpen }) {
+function CardList({ entries, copies, setCopies, multiSet, onOpen, onRemove, canEdit }) {
   const groups = useMemo(() => {
     const g = new Map();
     for (const e of entries) {
@@ -334,6 +365,12 @@ function CardList({ entries, copies, setCopies, multiSet, onOpen }) {
                   />
                   <button className="link deck-name" onClick={() => onOpen(e.printings[0])}>{e.name}</button>
                   <span className="deck-cost">{cost && <Symbols text={cost.cost} />}</span>
+                  <button
+                    className="unstar"
+                    aria-label={`Unstar ${e.name}`}
+                    title={canEdit ? `Unstar ${e.name} and take it out` : 'Unlock editing to unstar cards'}
+                    onClick={() => onRemove(e)}
+                  >×</button>
                   <span className="deck-tags">
                     {roleLabels(cardRoles(e.card).roles).map((r) => <span key={r} className="tag">{r}</span>)}
                     {multiSet && <span className="tag set">{e.set.label}</span>}

@@ -3,6 +3,8 @@ import { listTabs, loadSheet, saveField } from './sheet.js';
 import { PEOPLE, SETS, collectionFor, findPerson, findSet, setsInTabs, wikiLink } from './collections.js';
 import { Toggle } from './controls.jsx';
 import CardModal, { slug } from './CardModal.jsx';
+import { COLOR_KEYS, COLOR_NAMES, cardColors, colorRank, matchesColors } from './colors.js';
+import { Symbols } from './symbols.jsx';
 
 // Edit tokens are stored per person (one spreadsheet, one password).
 const tokenKey = (slug) => `mtg-token:${slug}`;
@@ -25,6 +27,7 @@ const SORTS = {
   rarity: (a, b) => rarityRank(a.rarity) - rarityRank(b.rarity) || naturalCompare(a.name, b.name),
   number: (a, b) => numberKey(a.number) - numberKey(b.number) || naturalCompare(a.number, b.number) || naturalCompare(a.series, b.series),
   series: (a, b) => naturalCompare(a.series, b.series) || a.row - b.row,
+  color: (a, b) => colorRank(a) - colorRank(b) || naturalCompare(cardColors(a), cardColors(b)) || naturalCompare(a.name, b.name),
 };
 
 // Numeric part of a card number: "01 /54" -> 1, "M0001" -> 1, "1701D" -> 1701.
@@ -40,6 +43,7 @@ const SORT_LABELS = {
   name: 'Name',
   rarity: 'Rarity',
   series: 'Series',
+  color: 'Color',
   owned: 'Owned first',
 };
 
@@ -57,7 +61,7 @@ function routeFromHash() {
 // Tab names seen per person, so the set buttons stay put while switching sets.
 const tabsCache = new Map();
 
-const DEFAULT_FILTERS = { series: '', rarity: '', ownership: 'all', sort: { key: 'sheet', dir: 1 } };
+const DEFAULT_FILTERS = { series: '', rarity: '', colors: COLOR_KEYS, ownership: 'all', sort: { key: 'sheet', dir: 1 } };
 
 function loadFilters(key) {
   try {
@@ -65,6 +69,7 @@ function loadFilters(key) {
     return {
       series: typeof f.series === 'string' ? f.series : DEFAULT_FILTERS.series,
       rarity: typeof f.rarity === 'string' ? f.rarity : DEFAULT_FILTERS.rarity,
+      colors: Array.isArray(f.colors) ? COLOR_KEYS.filter((c) => f.colors.includes(c)) : DEFAULT_FILTERS.colors,
       ownership: ['all', 'owned', 'missing'].includes(f.ownership) ? f.ownership : DEFAULT_FILTERS.ownership,
       sort: f.sort && Object.hasOwn(SORTS, f.sort.key) && (f.sort.dir === 1 || f.sort.dir === -1) ? f.sort : DEFAULT_FILTERS.sort,
     };
@@ -227,11 +232,12 @@ function CollectionView({ collection }) {
   const [saved] = useState(() => loadFilters(FILTERS_KEY));
   const [series, setSeries] = useState(saved.series);
   const [rarity, setRarity] = useState(saved.rarity);
+  const [colors, setColors] = useState(saved.colors);
   const [ownership, setOwnership] = useState(saved.ownership);
   const [sort, setSort] = useState(saved.sort);
   useEffect(() => {
-    localStorage.setItem(FILTERS_KEY, JSON.stringify({ series, rarity, ownership, sort }));
-  }, [FILTERS_KEY, series, rarity, ownership, sort]);
+    localStorage.setItem(FILTERS_KEY, JSON.stringify({ series, rarity, colors, ownership, sort }));
+  }, [FILTERS_KEY, series, rarity, colors, ownership, sort]);
   const [selectedId, setSelectedId] = useState(null);
   const [pending, setPending] = useState(() => new Set());
   const [toasts, setToasts] = useState([]);
@@ -321,11 +327,12 @@ function CollectionView({ collection }) {
       (!q || c.name.toLowerCase().includes(q) || c.number.toLowerCase().includes(q)) &&
       (!series || c.series === series) &&
       (!rarity || c.rarity === rarity) &&
+      (colors.length === COLOR_KEYS.length || matchesColors(c, colors)) &&
       (ownership === 'all' || (ownership === 'owned' ? c.owned : !c.owned)),
     );
     const cmp = SORTS[sort.key];
     return list.sort((a, b) => cmp(a, b) * sort.dir);
-  }, [sheet.cards, search, series, rarity, ownership, sort]);
+  }, [sheet.cards, search, series, rarity, colors, ownership, sort]);
 
   const ownedCount = sheet.cards.filter((c) => c.owned).length;
   const total = sheet.cards.length;
@@ -400,6 +407,7 @@ function CollectionView({ collection }) {
           <option value="">All rarities</option>
           {rarityOptions.map((r) => <option key={r}>{r}</option>)}
         </select>
+        <ColorFilter selected={colors} onChange={setColors} />
         <div className="segmented" role="group" aria-label="Ownership">
           {['all', 'owned', 'missing'].map((o) => (
             <button key={o} className={ownership === o ? 'active' : ''} onClick={() => setOwnership(o)}>
@@ -515,5 +523,41 @@ function UnlockForm({ onSave, onCancel }) {
         <button type="submit" className="primary">Unlock</button>
       </div>
     </form>
+  );
+}
+
+// A dropdown of color checkboxes. A card shows when it has any checked color,
+// so a red-green card shows when either red or green is checked.
+function ColorFilter({ selected, onChange }) {
+  const ref = useRef(null);
+  useEffect(() => {
+    const closeOutside = (e) => {
+      if (ref.current?.open && !ref.current.contains(e.target)) ref.current.open = false;
+    };
+    document.addEventListener('click', closeOutside);
+    return () => document.removeEventListener('click', closeOutside);
+  }, []);
+  const toggle = (c) =>
+    onChange(selected.includes(c) ? selected.filter((x) => x !== c) : COLOR_KEYS.filter((x) => x === c || selected.includes(x)));
+  const summary = selected.length === COLOR_KEYS.length ? 'All colors'
+    : selected.length === 0 ? 'No colors'
+    : <Symbols text={selected.map((c) => `{${c}}`).join('')} />;
+  return (
+    <details className="color-filter" ref={ref}>
+      <summary aria-label="Colors">{summary}</summary>
+      <div className="color-menu">
+        <div className="color-all">
+          <button type="button" className="ghost" onClick={() => onChange(COLOR_KEYS)}>All</button>
+          <button type="button" className="ghost" onClick={() => onChange([])}>None</button>
+        </div>
+        {COLOR_KEYS.map((c) => (
+          <label key={c}>
+            <input type="checkbox" checked={selected.includes(c)} onChange={() => toggle(c)} />
+            <Symbols text={`{${c}}`} /> {COLOR_NAMES[c]}
+          </label>
+        ))}
+        <p className="hint">Multicolor cards show when any of their colors is checked.</p>
+      </div>
+    </details>
   );
 }

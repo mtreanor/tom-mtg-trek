@@ -95,6 +95,25 @@ a.logo { text-decoration: none; }
   background: var(--panel); padding: 0 12px; font-size: 1rem;
 }
 .count { color: var(--muted); font-size: .85rem; margin-left: auto; }
+.color-filter { position: relative; }
+.color-filter summary {
+  list-style: none; cursor: pointer; display: inline-flex; align-items: center; gap: 2px; min-height: 37px;
+  background: var(--panel); border: 1px solid var(--line); border-radius: 8px; padding: 6px 28px 6px 10px;
+}
+.color-filter summary::-webkit-details-marker { display: none; }
+.color-filter summary::after { content: '▾'; position: absolute; right: 10px; color: var(--muted); }
+.color-filter summary .symbol { width: 18px; height: 18px; }
+.color-menu {
+  position: absolute; z-index: 5; top: calc(100% + 4px); right: 0; min-width: 210px;
+  display: grid; gap: 4px; padding: 10px; background: var(--bg-2);
+  border: 1px solid var(--line); border-radius: var(--radius); box-shadow: 0 10px 30px #0008;
+}
+.color-menu label { display: flex; align-items: center; gap: 8px; padding: 4px 2px; cursor: pointer; white-space: nowrap; }
+.filters .color-menu input { flex: none; width: 16px; height: 16px; margin: 0; padding: 0; accent-color: var(--accent); }
+.color-menu .symbol { width: 18px; height: 18px; }
+.color-all { display: flex; gap: 6px; margin-bottom: 4px; }
+.color-all button { flex: 1; }
+.color-menu .hint { margin-top: 4px; }
 
 .notice { padding: 14px 16px; border: 1px solid var(--line); border-radius: var(--radius); background: var(--panel); color: var(--muted); }
 .notice.error { border-color: #ff6b6b66; color: #ffc9c9; display: flex; gap: 12px; align-items: center; }

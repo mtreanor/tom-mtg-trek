@@ -72,6 +72,19 @@ tabs and serves the one named in each request. An older script only exposes its 
 tab: the site then shows just that tab's set (if it's named like one), and refuses to
 load any other rather than show the wrong list.
 
+## Themes
+
+The 🎨 picker at the top right switches the color theme. Each set remembers its own
+choice in the browser (Star Trek and TMNT separately; the home pages too):
+
+- **Star Trek:** Deep Space Nine (default), The Next Generation (LCARS)
+- **TMNT:** 1987 Cartoon (default), Mirage Comics
+- **Every page:** Light, Dark
+
+A theme is a block of CSS variables in `src/themes.css` plus an entry in
+`src/themes.jsx`. A set lists its own themes in `src/collections.js` (`themes`, the
+first being its default); a new set without any gets Dark and Light.
+
 ## Card references
 
 The card window's **References** section links what a card depicts on the set's wiki,

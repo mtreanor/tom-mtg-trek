@@ -17,6 +17,7 @@
 export const SETS = [
   {
     key: 'startrek', tab: 'startrek', label: 'Star Trek', icon: '🖖',
+    themes: ['ds9', 'tng'], // src/themes.jsx; the first is the default
     references: 'startrek', // src/data/startrek-references.json, from scripts/build-startrek-references.mjs
     wiki: {
       name: 'Memory Alpha',
@@ -29,6 +30,7 @@ export const SETS = [
   },
   {
     key: 'tmnt', tab: 'tmnt', label: 'TMNT', icon: '🐢',
+    themes: ['tmnt87', 'mirage'],
     references: 'tmnt', // src/data/tmnt-references.json, from scripts/build-tmnt-references.mjs
     wiki: { name: 'TMNTPedia', url: 'https://turtlepedia.fandom.com' },
   },

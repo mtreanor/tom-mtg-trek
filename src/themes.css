@@ -1,0 +1,190 @@
+/* Color themes, chosen with the picker at the top right (src/themes.jsx).
+ * Each theme sets the variables below; styles.css only uses the variables.
+ * A few themes add touches of their own after their variables. */
+
+/* ---- Dark (the default, and the base the other themes override) ---- */
+:root, html[data-theme="dark"] {
+  --scheme: dark;
+  --font-body: Inter, ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-display: var(--font-body);
+  --radius: 10px; --radius-sm: 8px; --radius-pill: 99px;
+  --bg: #111214; --bg-2: #18191c; --panel: #1c1d21; --line: #2c2e34;
+  --text: #ececef; --muted: #9a9ca5;
+  --accent: #6ea8ff; --on-accent: #0a1426; --accent-2: #4fd1b5;
+  --danger: #ff6b6b; --danger-bg: #3a1a1d; --danger-text: #ffd0d0;
+  --info-bg: #12302b; --info-text: #c9f5ea;
+  --selected: #26334d;
+  --table-bg: #16171acc; --row-line: #24262b; --row-hover: #202227;
+  --toggle-off: #34363d; --knob: #d9dbe0;
+  --shadow: #000000aa; --backdrop: #000000b3;
+  --glow-1: #1a2340; --glow-2: #12302b;
+  --r-common: #b9bcc5; --r-uncommon: #9fc3e6; --r-rare: #e8c766; --r-mythic: #ff8a4c; --r-special: #c49bff; --r-land: #7fd18b;
+}
+
+/* ---- Light ---- */
+html[data-theme="light"] {
+  --scheme: light;
+  --bg: #f4f5f7; --bg-2: #ffffff; --panel: #ffffff; --line: #dfe2e8;
+  --text: #15181e; --muted: #5f6673;
+  --accent: #2f5bd3; --on-accent: #ffffff; --accent-2: #0f7c74;
+  --danger: #c62f3a; --danger-bg: #fde8ea; --danger-text: #8f1d27;
+  --info-bg: #e3f3f1; --info-text: #0b4f4a;
+  --selected: #e3e9fa; --selected-text: #1c3c94;
+  --table-bg: #ffffff; --row-line: #eceef2; --row-hover: #f3f6fc;
+  --toggle-off: #cfd4dd; --knob: #ffffff;
+  --shadow: #1a20302a; --backdrop: #10141c80;
+  --glow-1: #dfe7fb; --glow-2: #dff2ee;
+  --r-common: #5f6673; --r-uncommon: #3c6e9c; --r-rare: #a87a10; --r-mythic: #c4501c; --r-special: #7a4bc4; --r-land: #2f8a42;
+}
+
+/* ---- Star Trek: The Next Generation ----
+ * LCARS, the Enterprise-D's computer screens: flat orange, peach, lilac and
+ * periwinkle blocks with rounded ends on black, tall condensed capitals. */
+html[data-theme="tng"] {
+  --font-body: "Antonio", "Arial Narrow", sans-serif;
+  --font-display: "Antonio", "Arial Narrow", sans-serif;
+  --display-case: uppercase; --display-spacing: .06em; --h1-size: 1.9rem; --display-weight: 700;
+  --radius: 22px; --radius-sm: 999px;
+  --bg: #000000; --bg-2: #0b0b12; --panel: #07070c; --line: #3b3b66;
+  --text: #ffe6cc; --muted: #cc99cc; --heading: #ff9900;
+  --accent: #ff9900; --on-accent: #000000; --accent-2: #99ccff;
+  --lcars-peach: #ff9966; --lcars-tan: #ffcc99; --lcars-lilac: #cc99cc; --lcars-blue: #9999ff; --lcars-red: #cc6666;
+  --danger: #ff5f5f; --danger-bg: #2a0b0b; --danger-text: #ffc4c4;
+  --info-bg: #0b1a2a; --info-text: #cfe6ff;
+  --selected: #9999ff; --selected-text: #000000;
+  --table-bg: #000000; --row-line: #1c1c30; --row-hover: #15152a;
+  --toggle-off: #333355; --knob: #ffcc99;
+  --shadow: #000000; --backdrop: #000000cc;
+  --glow-1: transparent; --glow-2: transparent;
+  --r-common: #ffcc99; --r-uncommon: #99ccff; --r-rare: #ffcc66; --r-mythic: #ff7744; --r-special: #cc99cc; --r-land: #99dd88;
+  font-size: 16px; letter-spacing: .02em;
+}
+html[data-theme="tng"] .topbar {
+  padding-bottom: 18px;
+  background: linear-gradient(90deg, var(--accent) 0 46%, transparent 46% 47%, var(--lcars-lilac) 47% 66%,
+    transparent 66% 67%, var(--lcars-blue) 67% 84%, transparent 84% 85%, var(--lcars-peach) 85%) bottom / 100% 10px no-repeat;
+  border-radius: 0 0 0 10px;
+}
+html[data-theme="tng"] .panel,
+html[data-theme="tng"] .notice,
+html[data-theme="tng"] .table-wrap { border: 0; border-left: 14px solid var(--lcars-blue); border-radius: var(--radius) 0 0 var(--radius); }
+html[data-theme="tng"] .panel:nth-of-type(2n) { border-left-color: var(--lcars-peach); }
+html[data-theme="tng"] .panel h3 { color: var(--lcars-tan); font-size: .95rem; }
+html[data-theme="tng"] .cards th { background: var(--lcars-peach); }
+html[data-theme="tng"] .cards th .sort { color: #000; font-size: .9rem; }
+html[data-theme="tng"] .cards th .sort-arrow { color: #000; }
+html[data-theme="tng"] .primary,
+html[data-theme="tng"] .ghost,
+html[data-theme="tng"] .set-buttons a { text-transform: uppercase; letter-spacing: .06em; }
+html[data-theme="tng"] .ghost { background: var(--lcars-lilac); color: #000; border-color: var(--lcars-lilac); }
+html[data-theme="tng"] .set-buttons a { background: var(--lcars-tan); color: #000; border-color: var(--lcars-tan); }
+html[data-theme="tng"] .set-buttons a.active { background: var(--accent); border-color: var(--accent); }
+
+/* ---- Star Trek: Deep Space Nine ----
+ * Ops on a Cardassian station: near-black brown metal, amber and salmon
+ * display graphics with cream type, rust trim and teal-green screens. */
+html[data-theme="ds9"] {
+  --font-body: "Oxanium", "Segoe UI", sans-serif;
+  --font-display: "Oxanium", "Segoe UI", sans-serif;
+  --display-case: uppercase; --display-spacing: .08em; --display-weight: 600;
+  --radius: 4px; --radius-sm: 3px; --radius-pill: 4px;
+  --bg: #0d0b09; --bg-2: #16120f; --panel: #1a1512; --line: #3b2e26;
+  --text: #efe0c9; --muted: #b08a74; --heading: #e3a18c;
+  --accent: #e3a18c; --on-accent: #1b0f0a; --accent-2: #7fb8ad;
+  --danger: #e0563f; --danger-bg: #2e140f; --danger-text: #ffd2c4;
+  --info-bg: #10231f; --info-text: #cfeee7;
+  --selected: #3d2b21;
+  --table-bg: #120f0dcc; --row-line: #261e19; --row-hover: #221a15;
+  --toggle-off: #3b2e26; --knob: #efe0c9;
+  --shadow: #000000cc; --backdrop: #050302c7;
+  --glow-1: #3a2318; --glow-2: #0f2723;
+  --r-common: #c9b8a6; --r-uncommon: #8fc2b8; --r-rare: #e8c070; --r-mythic: #ff8a5c; --r-special: #c9a0dc; --r-land: #9cc98a;
+}
+html[data-theme="ds9"] .topbar {
+  padding-bottom: 14px;
+  background: repeating-linear-gradient(90deg, var(--accent) 0 38px, transparent 38px 44px, #a67763 44px 60px, transparent 60px 66px)
+    bottom / 100% 4px no-repeat;
+}
+html[data-theme="ds9"] .panel,
+html[data-theme="ds9"] .notice { border-top: 3px solid var(--accent); }
+html[data-theme="ds9"] .panel h3 { color: var(--accent-2); }
+html[data-theme="ds9"] .cards th { border-bottom: 2px solid #a67763; }
+
+/* ---- TMNT: the 1987 cartoon ----
+ * The logo's bright green and red, sewer-brick orange from the title cards,
+ * thick black cartoon outlines, and the four masks for rarities. */
+html[data-theme="tmnt87"] {
+  --font-display: "Bangers", "Impact", sans-serif;
+  --display-spacing: .05em; --h1-size: 2rem; --display-weight: 400;
+  --radius: 14px; --radius-sm: 10px;
+  --bg: #0f1a11; --bg-2: #162218; --panel: #1b291e; --line: #2f4733;
+  --text: #fbf1dc; --muted: #b9b39a; --heading: #5ed33f;
+  --accent: #5ed33f; --on-accent: #0b1a06; --accent-2: #ff9a3c;
+  --danger: #f42323; --danger-bg: #3a0d0d; --danger-text: #ffd0d0;
+  --info-bg: #2d1d10; --info-text: #ffe3c4;
+  --selected: #2f5a2c;
+  --table-bg: #142017cc; --row-line: #223526; --row-hover: #1e3122;
+  --toggle-off: #34503a; --knob: #fbf1dc;
+  --shadow: #000000b3; --backdrop: #060a06cc;
+  --glow-1: #8d553b55; --glow-2: #14a80026;
+  --bg-art: repeating-linear-gradient(0deg, transparent 0 27px, #e18f630a 27px 29px),
+    repeating-linear-gradient(90deg, transparent 0 58px, #e18f6308 58px 60px);
+  --r-common: #c9c3b0; --r-uncommon: #4aa3ff; --r-rare: #ffb020; --r-mythic: #ff4a3d; --r-special: #b47bff; --r-land: #5ed33f;
+}
+html[data-theme="tmnt87"] h1 { text-shadow: 2px 2px 0 #000, -1px -1px 0 #000, 1px -1px 0 #000, -1px 1px 0 #000, 0 0 18px #14a80055; }
+html[data-theme="tmnt87"] .panel,
+html[data-theme="tmnt87"] .table-wrap,
+html[data-theme="tmnt87"] .notice { border: 2px solid #000; box-shadow: 4px 4px 0 #000; }
+html[data-theme="tmnt87"] .panel h3 { font-family: var(--font-display); font-size: 1.05rem; letter-spacing: .08em; color: var(--accent-2); }
+html[data-theme="tmnt87"] .primary,
+html[data-theme="tmnt87"] .set-buttons a.active { border: 2px solid #000; box-shadow: 2px 2px 0 #000; }
+html[data-theme="tmnt87"] .set-buttons a.active { background: #f42323; color: #fff; }
+
+/* ---- TMNT: Eastman and Laird's Mirage comics ----
+ * Black ink on off-white newsprint, a halftone screen, and the spot red and
+ * blue of the first issues' covers. */
+html[data-theme="mirage"] {
+  --scheme: light;
+  --font-display: "Special Elite", "Courier New", monospace;
+  --display-case: uppercase; --display-spacing: .06em; --h1-size: 1.7rem; --display-weight: 400;
+  --radius: 3px; --radius-sm: 2px; --radius-pill: 2px;
+  --bg: #efeadf; --bg-2: #f7f3ea; --panel: #fbf8f1; --line: #111111;
+  --text: #111111; --muted: #4a4a4a; --heading: #111111;
+  --accent: #b3262e; --on-accent: #ffffff; --accent-2: #2f3f86;
+  --danger: #b3262e; --danger-bg: #f6dcdc; --danger-text: #6e1016;
+  --info-bg: #e3e6f2; --info-text: #1f2a5c;
+  --selected: #111111; --selected-text: #fbf8f1;
+  --table-bg: #fbf8f1; --row-line: #d8d2c4; --row-hover: #ece6d8;
+  --toggle-off: #c9c2b2; --knob: #ffffff; --progress-bg: #cfc8b8;
+  --shadow: #0000002e; --backdrop: #1a1612a6;
+  --glow-1: transparent; --glow-2: transparent;
+  --bg-art: radial-gradient(#00000012 1px, transparent 1.4px) 0 0 / 6px 6px;
+  --r-common: #444444; --r-uncommon: #2f3f86; --r-rare: #8a6a00; --r-mythic: #b3262e; --r-special: #6a2c8a; --r-land: #2e6b2e;
+}
+html[data-theme="mirage"] .panel,
+html[data-theme="mirage"] .table-wrap,
+html[data-theme="mirage"] .notice,
+html[data-theme="mirage"] .modal { border: 2px solid #111; }
+html[data-theme="mirage"] .cards th { background: #111; }
+html[data-theme="mirage"] .cards th .sort,
+html[data-theme="mirage"] .cards th .sort-arrow { color: #fbf8f1; }
+html[data-theme="mirage"] .panel h3 { font-family: var(--font-display); color: var(--accent); font-size: .9rem; }
+
+/* ---- The picker ---- */
+.theme-picker { display: inline-flex; align-items: center; gap: 6px; }
+.theme-picker select {
+  background: var(--panel); color: var(--text); border: 1px solid var(--line);
+  border-radius: var(--radius-sm); padding: 6px 10px; max-width: 190px;
+}
+.visually-hidden {
+  position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0;
+}
+
+/* On a phone the header's buttons share a row with the picker: let them wrap. */
+@media (max-width: 760px) {
+  .topbar .actions { flex-wrap: wrap; width: 100%; }
+  .topbar .actions > * { white-space: nowrap; }
+  .theme-picker { flex: 1 1 140px; }
+  .theme-picker select { width: 100%; max-width: none; }
+  .filters select { max-width: 100%; min-width: 0; }
+}

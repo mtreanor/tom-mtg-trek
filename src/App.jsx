@@ -5,6 +5,7 @@ import { Toggle } from './controls.jsx';
 import CardModal, { slug } from './CardModal.jsx';
 import { COLOR_KEYS, COLOR_NAMES, cardInfo, colorLabel, colorRank, matchesColors } from './colors.js';
 import { Symbols } from './symbols.jsx';
+import { ThemeContext, ThemePicker, useTheme } from './themes.jsx';
 
 // Edit tokens are stored per person (one spreadsheet, one password).
 const tokenKey = (slug) => `mtg-token:${slug}`;
@@ -86,6 +87,16 @@ function loadFilters(key) {
 
 export default function App() {
   const [route, setRoute] = useState(routeFromHash);
+  const routeSet = route.setKey ? findSet(route.setKey) : null;
+  const theme = useTheme(routeSet);
+  return (
+    <ThemeContext.Provider value={theme}>
+      <Routes route={route} setRoute={setRoute} />
+    </ThemeContext.Provider>
+  );
+}
+
+function Routes({ route, setRoute }) {
 
   useEffect(() => {
     const onHash = () => setRoute(routeFromHash());
@@ -132,6 +143,7 @@ function Home({ unknownSlug }) {
           <span className="logo" aria-hidden="true">🃏</span>
           <h1>MTG Collections</h1>
         </div>
+        <div className="actions"><ThemePicker /></div>
       </header>
       {unknownSlug && <div className="notice error">No one called “{unknownSlug}” here.</div>}
       <ul className="collection-list">
@@ -176,6 +188,7 @@ function PersonShell({ person, title, tabs, children }) {
           <a className="logo" href="#/" aria-label="Everyone's collections" title="Everyone's collections">🃏</a>
           <h1>{title}</h1>
         </div>
+        <div className="actions"><ThemePicker /></div>
       </header>
       <SetButtons person={person} tabs={tabs ?? tabsCache.get(person.slug)} />
       {children}
@@ -376,6 +389,7 @@ function CollectionView({ collection }) {
           </div>
         </div>
         <div className="actions">
+          <ThemePicker />
           <button className="ghost" onClick={reload} disabled={sheet.status === 'loading' || sheet.status === 'refreshing'}>
             {sheet.status === 'refreshing' ? 'Refreshing…' : '↻ Refresh'}
           </button>

@@ -3,7 +3,7 @@ import { listTabs, loadSheet, saveField } from './sheet.js';
 import { PEOPLE, SETS, collectionFor, findPerson, findSet, setsInTabs, wikiLink } from './collections.js';
 import { Star, Toggle } from './controls.jsx';
 import CardModal, { slug } from './CardModal.jsx';
-import { COLOR_KEYS, COLOR_NAMES, cardInfo, colorLabel, colorRank, matchesColors } from './colors.js';
+import { COLOR_KEYS, COLOR_NAMES, cardCost, cardInfo, colorLabel, colorRank, costRank, matchesColors } from './colors.js';
 import { Symbols } from './symbols.jsx';
 import { ThemeContext, ThemePicker, useTheme } from './themes.jsx';
 
@@ -30,6 +30,7 @@ const SORTS = {
   series: (a, b) => naturalCompare(a.series, b.series) || a.row - b.row,
   color: (a, b) => (colorRank(a) - colorRank(b) || 0) || naturalCompare(a.name, b.name),
   starred: (a, b) => Number(b.starred) - Number(a.starred) || a.row - b.row,
+  cost: (a, b) => costRank(a) - costRank(b) || colorRank(a) - colorRank(b) || naturalCompare(a.name, b.name),
 };
 
 // Numeric part of a card number: "01 /54" -> 1, "M0001" -> 1, "1701D" -> 1701.
@@ -45,6 +46,7 @@ const SORT_LABELS = {
   name: 'Name',
   rarity: 'Rarity',
   series: 'Series',
+  cost: 'Cost',
   color: 'Color',
   owned: 'Owned first',
   starred: 'Starred first',
@@ -476,7 +478,7 @@ function CollectionView({ collection }) {
               <tr>
                 <SortHeader k="owned" className="col-owned">Have</SortHeader>
                 <SortHeader k="name">Name</SortHeader>
-                <SortHeader k="color" className="col-color">Color</SortHeader>
+                <SortHeader k="cost" className="col-cost">Cost</SortHeader>
                 <SortHeader k="rarity" className="col-rarity">Rarity</SortHeader>
                 <SortHeader k="number" className="col-number">Card #</SortHeader>
                 <SortHeader k="series" className="col-series">Series</SortHeader>
@@ -502,7 +504,7 @@ function CollectionView({ collection }) {
                       {card.series}
                     </span>
                   </td>
-                  <td className="col-color"><CardColors card={card} /></td>
+                  <td className="col-cost"><CardCost card={card} /></td>
                   <td className="col-rarity"><span className={`rarity-badge r-${slug(card.rarity)}`}>{card.rarity}</span></td>
                   <td className="col-number mono">{card.number}</td>
                   <td className="col-series">{card.series}</td>
@@ -603,6 +605,14 @@ function ColorIcon({ c }) {
 
 // Mana symbols for a card's colors (the colorless symbol when it has none).
 // Lands show the mana they make, muted, since that isn't their color.
+// The mana cost; a land, which has none, shows the mana it makes instead.
+function CardCost({ card }) {
+  const c = cardCost(card);
+  if (!c) return cardInfo(card).land ? <CardColors card={card} /> : null;
+  const label = `Mana cost ${c.cost} (mana value ${c.value})`;
+  return <span className="card-cost" title={label} aria-label={label}><Symbols text={c.cost} /></span>;
+}
+
 function CardColors({ card }) {
   const { colors, land, mana } = cardInfo(card);
   const label = colorLabel(card);

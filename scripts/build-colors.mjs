@@ -1,6 +1,7 @@
-// Saves every card's colors, from Scryfall, to src/data/colors.json so the
-// site can filter and sort by color without looking anything up. Card colors
-// never change: run this once when a new set is added.
+// Saves every card's colors and mana cost, from Scryfall, to
+// src/data/colors.json and src/data/costs.json, so the site can show, filter
+// and sort by them without looking anything up. They never change: run this
+// once when a new set is added.
 //
 //   node scripts/build-colors.mjs <set code> [<set code> ...]
 //   node scripts/build-colors.mjs trk trc ttrk ttrc atrk atrc sds
@@ -9,11 +10,14 @@
 // up (see scryfallId in src/scryfall.js). Values are color letters in WUBRG
 // order ("" is colorless). Lands are colorless; their value is "L" plus the
 // mana they can make, in WUBRGC order: "LR" for a Mountain, "L" for a land that
-// makes none. Existing entries for other sets are kept.
+// makes none. Costs are [mana cost, mana value]: ["{2}{R/G}{R/G}", 4]; cards
+// without a cost (lands, tokens, art cards) are left out. Existing entries for
+// other sets are kept.
 
 import fs from 'node:fs';
 
 const OUT = new URL('../src/data/colors.json', import.meta.url);
+const COSTS_OUT = new URL('../src/data/costs.json', import.meta.url);
 const API = 'https://api.scryfall.com';
 const HEADERS = { 'User-Agent': 'mtg-collection-colors/0.1', Accept: 'application/json' };
 const ORDER = 'WUBRG';
@@ -47,9 +51,14 @@ function colorsOf(card) {
   return inOrder(card.colors ?? (card.card_faces || []).flatMap((f) => f.colors || []), ORDER);
 }
 
+// The front face's cost for a double-faced card; both halves for a split card.
+const costOf = (card) => card.mana_cost || card.card_faces?.[0]?.mana_cost || '';
+
 const colors = fs.existsSync(OUT) ? JSON.parse(fs.readFileSync(OUT, 'utf8')) : {};
+const costs = fs.existsSync(COSTS_OUT) ? JSON.parse(fs.readFileSync(COSTS_OUT, 'utf8')) : {};
 for (const code of codes) {
   for (const key of Object.keys(colors)) if (key.startsWith(`${code}/`)) delete colors[key];
+  for (const key of Object.keys(costs)) if (key.startsWith(`${code}/`)) delete costs[key];
   let url = `${API}/cards/search?${new URLSearchParams({
     q: `e:${code}`, unique: 'prints', order: 'set', include_extras: 'true', include_variations: 'true',
   })}`;
@@ -57,7 +66,10 @@ for (const code of codes) {
   while (url) {
     const page = await getJson(url);
     for (const card of page.data) {
-      colors[`${code}/${card.collector_number.toLowerCase()}`] = colorsOf(card);
+      const key = `${code}/${card.collector_number.toLowerCase()}`;
+      colors[key] = colorsOf(card);
+      const cost = costOf(card);
+      if (cost) costs[key] = [cost, card.cmc ?? 0];
       count++;
     }
     url = page.has_more ? page.next_page : null;
@@ -67,7 +79,11 @@ for (const code of codes) {
   console.log(`${code}: ${count} cards`);
 }
 
-const sorted = Object.fromEntries(Object.entries(colors).sort(([a], [b]) => a.localeCompare(b, 'en', { numeric: true })));
-fs.mkdirSync(new URL('.', OUT), { recursive: true });
-fs.writeFileSync(OUT, `${JSON.stringify(sorted, null, 0).replace(/,"/g, ',\n"')}\n`);
-console.log(`Wrote ${Object.keys(sorted).length} entries to src/data/colors.json`);
+const write = (url, data, name) => {
+  const sorted = Object.fromEntries(Object.entries(data).sort(([a], [b]) => a.localeCompare(b, 'en', { numeric: true })));
+  fs.mkdirSync(new URL('.', url), { recursive: true });
+  fs.writeFileSync(url, `${JSON.stringify(sorted, null, 0).replace(/,"(?=[a-z0-9]+\/)/g, ',\n"')}\n`);
+  console.log(`Wrote ${Object.keys(sorted).length} entries to src/data/${name}`);
+};
+write(OUT, colors, 'colors.json');
+write(COSTS_OUT, costs, 'costs.json');

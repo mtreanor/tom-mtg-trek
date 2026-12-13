@@ -121,7 +121,10 @@ table.cards { width: 100%; border-collapse: collapse; }
 .sort-arrow { margin-left: 6px; font-size: .7rem; color: var(--accent); }
 .col-owned { width: 70px; }
 .col-rarity { width: 130px; }
-.col-color { width: 100px; }
+.col-cost { width: 120px; }
+.card-cost { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 1px; }
+.card-cost .symbol { width: 17px; height: 17px; margin: 0; }
+.card-cost span { margin: 0 3px; color: var(--muted); }
 .card-colors { display: inline-flex; flex-wrap: wrap; gap: 2px; }
 .card-colors .symbol { width: 17px; height: 17px; margin: 0; }
 .card-colors.land .symbol { opacity: .55; width: 14px; height: 14px; }
@@ -140,10 +143,8 @@ table.cards { width: 100%; border-collapse: collapse; }
   .col-series, .col-number { display: none; }
   .col-owned { width: 56px; }
   .col-rarity { width: 96px; }
-  .col-color { width: 58px; }
-  .col-color .sort { font-size: 0; }
-  .col-color .sort::before { content: '🎨'; font-size: .9rem; }
-  .card-colors .symbol { width: 14px; height: 14px; }
+  .col-cost { width: 58px; }
+  .card-colors .symbol, .card-cost .symbol { width: 14px; height: 14px; }
   .cards td { padding: 7px 8px; }
   .mobile-meta { display: block; color: var(--muted); font-size: .75rem; margin-top: 2px; }
 }
@@ -271,15 +272,17 @@ table.cards { width: 100%; border-collapse: collapse; }
 .modal-title .star { font-size: 1.5rem; margin-top: 1px; }
 @media (max-width: 760px) {
   /* Room for the star column at the end of each row. */
+  table.cards { table-layout: fixed; }
   .cards td.col-star, .cards th.col-star { width: 34px; padding-left: 2px; padding-right: 4px; }
   .cards .col-owned { width: 52px; }
   .cards td.col-owned { padding-right: 2px; }
-  .cards .col-rarity { width: 80px; }
-  .cards .col-rarity .rarity-badge { font-size: .66rem; padding: 2px 6px; }
-  .cards .col-color { width: 40px; }
+  .cards .col-rarity { width: 72px; }
+  .cards .col-rarity .rarity-badge { font-size: .66rem; padding: 2px 6px; white-space: normal; text-align: center; }
+  .cards .col-cost { width: 46px; }
   .star { font-size: 1.15rem; padding: 2px; }
-  .cards th .sort { padding: 10px 6px; }
+  .cards th .sort { padding: 10px 6px; letter-spacing: .02em; }
+  html:root .cards th .sort { font-size: .7rem; }
+  .cards td.col-star, .cards th.col-star { padding-left: 0; padding-right: 2px; }
   .cards td { padding-left: 6px; padding-right: 6px; }
   .cards .card-name { overflow-wrap: anywhere; }
-  html:root .cards th.col-color .sort { font-size: 0; } /* stays the 🎨 icon in every theme */
 }

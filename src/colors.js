@@ -1,5 +1,6 @@
 // Card colors, saved once from Scryfall by scripts/build-colors.mjs.
 import COLORS from './data/colors.json';
+import COSTS from './data/costs.json';
 import { scryfallId } from './scryfall.js';
 
 // W U B R G, C for colorless cards, L for lands (which are colorless too).
@@ -8,6 +9,21 @@ export const COLOR_NAMES = { W: 'White', U: 'Blue', B: 'Black', R: 'Red', G: 'Gr
 const MANA_NAMES = { ...COLOR_NAMES, C: 'colorless' };
 
 const cache = new WeakMap();
+
+// { cost: "{2}{R/G}{R/G}", value: 4 }, or null for a card without a mana cost
+// (lands, tokens, art cards) or missing from src/data/costs.json.
+export function cardCost(card) {
+  const { set, number } = scryfallId(card);
+  const entry = COSTS[`${set}/${String(number).toLowerCase()}`];
+  return entry ? { cost: entry[0], value: entry[1] } : null;
+}
+
+// Cheapest first; cards without a cost after the rest, lands last.
+export function costRank(card) {
+  const c = cardCost(card);
+  if (c) return c.value;
+  return cardInfo(card).land ? 2000 : 1000;
+}
 
 // { colors: "UR" | "" (colorless), land, mana: what a land makes, e.g. "RW" }
 // A card missing from the file counts as colorless.

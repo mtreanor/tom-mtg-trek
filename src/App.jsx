@@ -57,6 +57,22 @@ function routeFromHash() {
 // Tab names seen per person, so the set buttons stay put while switching sets.
 const tabsCache = new Map();
 
+const DEFAULT_FILTERS = { series: '', rarity: '', ownership: 'all', sort: { key: 'sheet', dir: 1 } };
+
+function loadFilters(key) {
+  try {
+    const f = JSON.parse(localStorage.getItem(key)) || {};
+    return {
+      series: typeof f.series === 'string' ? f.series : DEFAULT_FILTERS.series,
+      rarity: typeof f.rarity === 'string' ? f.rarity : DEFAULT_FILTERS.rarity,
+      ownership: ['all', 'owned', 'missing'].includes(f.ownership) ? f.ownership : DEFAULT_FILTERS.ownership,
+      sort: f.sort && Object.hasOwn(SORTS, f.sort.key) && (f.sort.dir === 1 || f.sort.dir === -1) ? f.sort : DEFAULT_FILTERS.sort,
+    };
+  } catch {
+    return DEFAULT_FILTERS;
+  }
+}
+
 export default function App() {
   const [route, setRoute] = useState(routeFromHash);
 
@@ -206,10 +222,16 @@ function CollectionView({ collection }) {
   const [token, setToken] = useState(() => localStorage.getItem(TOKEN_KEY) || '');
   const [showUnlock, setShowUnlock] = useState(false);
   const [search, setSearch] = useState('');
-  const [series, setSeries] = useState('');
-  const [rarity, setRarity] = useState('');
-  const [ownership, setOwnership] = useState('all');
-  const [sort, setSort] = useState({ key: 'sheet', dir: 1 });
+  // Filters and sort are remembered per collection, in this browser.
+  const FILTERS_KEY = `mtg-filters:${collection.slug}`;
+  const [saved] = useState(() => loadFilters(FILTERS_KEY));
+  const [series, setSeries] = useState(saved.series);
+  const [rarity, setRarity] = useState(saved.rarity);
+  const [ownership, setOwnership] = useState(saved.ownership);
+  const [sort, setSort] = useState(saved.sort);
+  useEffect(() => {
+    localStorage.setItem(FILTERS_KEY, JSON.stringify({ series, rarity, ownership, sort }));
+  }, [FILTERS_KEY, series, rarity, ownership, sort]);
   const [selectedId, setSelectedId] = useState(null);
   const [pending, setPending] = useState(() => new Set());
   const [toasts, setToasts] = useState([]);
@@ -286,6 +308,12 @@ function CollectionView({ collection }) {
     () => [...new Set(sheet.cards.map((c) => c.rarity))].filter(Boolean).sort((a, b) => rarityRank(a) - rarityRank(b)),
     [sheet.cards],
   );
+  // A remembered series or rarity the sheet no longer has would hide every card.
+  useEffect(() => {
+    if (sheet.status !== 'ready') return;
+    if (series && !seriesOptions.includes(series)) setSeries('');
+    if (rarity && !rarityOptions.includes(rarity)) setRarity('');
+  }, [sheet.status, seriesOptions, rarityOptions, series, rarity]);
 
   const visible = useMemo(() => {
     const q = search.trim().toLowerCase();

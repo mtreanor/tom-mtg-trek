@@ -143,6 +143,9 @@ export default function DeckAnalysis({ person, set, decks, canEdit, pending, onU
           </button>
           {stale && <span className="hint">Click Update to include changes</span>}
         </div>
+        {decks.settingsSync === 'locked' && (
+          <p className="hint">Unlock editing to save format and size changes to the spreadsheet.</p>
+        )}
 
         {others.errors.map((e) => <div key={e} className="notice error">Couldn't load {e}</div>)}
         {!stats && <div className="notice">Loading {person.name}'s other sets…</div>}

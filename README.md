@@ -97,6 +97,16 @@ decks, rename its `Starred` header to `Decks` and remove the checkboxes (select 
 column, then Data → Data validation → Remove all); checked boxes become the Starred
 deck.
 
+**Deck settings tab (optional).** A tab named `decks` with the headers `Name`,
+`Format` and `Size` in row 1 keeps each deck's format and size, and decks with no
+cards yet, in the spreadsheet, so they're the same on every device. The site adds a
+row per deck (it needs the latest `apps-script/Code.gs`, which can add rows), fills
+in a deck's row when its format or size changes, renames it with the deck, and
+clears it when the deck is deleted. When editing is unlocked, decks without a row
+get one with that browser's format and size; rows already there aren't changed.
+Format is `Commander`, `60-card` or `Limited`. Without the tab, settings and empty
+decks stay in the browser.
+
 **Deck Details** opens a window for the active deck that gathers its cards from all of the
 person's tabs and shows what matters for balancing it: card count against the deck
 size, lands against a suggested count, average mana value, the mana curve, card types,
@@ -106,7 +116,7 @@ card share one entry. Pick a deck, a format (Commander, 60-card, Limited) and a 
 size, set how many copies of each card at the bottom (saved to the sheet), then click
 **Update**. A card's **×** takes it out of the deck (in every tab) and analyzes
 again right away. Changing decks or copies needs editing unlocked. Each deck's format
-and size are kept in the browser, per person. Roles come from Scryfall's community
+and size are kept in the `decks` tab if there is one, otherwise in the browser. Roles come from Scryfall's community
 card tags (`scripts/build-roles.mjs`); the targets are in `src/analysis.js`.
 
 ## Themes

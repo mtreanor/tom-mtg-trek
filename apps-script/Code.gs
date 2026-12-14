@@ -6,6 +6,12 @@
  * POST <exec url>  (body is JSON sent as text/plain)
  *      { token, sheet?, row, column, header, name, value }
  *                               -> { ok, row, column, value }
+ * POST { token, sheet, append: true, headers: [...], values: [...] }
+ *                               -> { ok, row, existing? }
+ *      Adds a row (the decks tab uses this): each value goes under the
+ *      header at the same place. It only fills a completely empty row (or
+ *      the one after the last), and if a row with the same Name is already
+ *      there it changes nothing and returns that row.
  *
  * `sheet` picks a tab by name, so one spreadsheet can hold several
  * collections (one per tab). Without it, the default tab below is used.
@@ -59,6 +65,46 @@ function doGet(e) {
   }
 }
 
+function append_(body, lock) {
+  if (!Array.isArray(body.headers) || !Array.isArray(body.values) || body.headers.length !== body.values.length) {
+    throw new Error('Bad append');
+  }
+  lock.waitLock(10000);
+  const sheet = getSheet_(body.sheet);
+  const lastCol = sheet.getLastColumn();
+  if (lastCol < 1) throw new Error('The tab has no header row');
+  const headers = sheet.getRange(HEADER_ROW, 1, 1, lastCol).getValues()[0].map(String);
+  const nameCol = headers.indexOf(NAME_HEADER);
+  if (nameCol < 0) throw new Error('No "' + NAME_HEADER + '" column');
+
+  const row = headers.map(function () { return ''; });
+  body.headers.forEach(function (h, i) {
+    const c = headers.indexOf(String(h));
+    if (c < 0) throw new Error('No "' + h + '" column');
+    row[c] = body.values[i] === null || body.values[i] === undefined ? '' : body.values[i];
+  });
+  const name = String(row[nameCol]).trim();
+  if (!name) throw new Error('The name is empty');
+
+  // Never a second row with the same name; reuse a completely empty row.
+  const lastRow = sheet.getLastRow();
+  let at = lastRow + 1;
+  if (lastRow > HEADER_ROW) {
+    const values = sheet.getRange(HEADER_ROW + 1, 1, lastRow - HEADER_ROW, lastCol).getValues();
+    for (let i = 0; i < values.length; i++) {
+      if (String(values[i][nameCol]).trim().toLowerCase() === name.toLowerCase()) {
+        return json_({ ok: true, row: HEADER_ROW + 1 + i, existing: true });
+      }
+    }
+    for (let i = 0; i < values.length; i++) {
+      if (values[i].every(function (v) { return v === '' || v === null; })) { at = HEADER_ROW + 1 + i; break; }
+    }
+  }
+  sheet.getRange(at, 1, 1, row.length).setValues([row]);
+  SpreadsheetApp.flush();
+  return json_({ ok: true, row: at });
+}
+
 function doPost(e) {
   const lock = LockService.getScriptLock();
   try {
@@ -67,6 +113,7 @@ function doPost(e) {
     const expected = PropertiesService.getScriptProperties().getProperty('TOKEN');
     if (!expected) throw new Error('TOKEN script property is not set');
     if (body.token !== expected) return json_({ ok: false, error: 'Invalid token' });
+    if (body.append) return append_(body, lock);
 
     const row = Number(body.row);
     const column = Number(body.column);

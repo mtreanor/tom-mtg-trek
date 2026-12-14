@@ -145,6 +145,33 @@ export async function loadSheet({ appsScriptUrl, sheetId, tab }) {
   return { ...toCards(headers, rows, 2), readOnly: true, tabs: tab ? [tab] : null, tabsComplete: false };
 }
 
+// A tab's rows as they are (for tabs that aren't card lists, like decks).
+export async function loadRows({ appsScriptUrl }, tab) {
+  const res = await fetch(`${appsScriptUrl}?${new URLSearchParams({ sheet: tab })}`);
+  if (!res.ok) throw new Error(`Apps Script returned HTTP ${res.status}`);
+  const data = await res.json();
+  if (!data.ok) throw new Error(data.error || 'Apps Script error');
+  if (String(data.sheet).toLowerCase() !== tab.toLowerCase()) throw new Error(`The Apps Script is too old to open the "${tab}" tab.`);
+  return { headers: data.headers.map(String), firstRow: data.firstRow, rows: data.rows };
+}
+
+// Adds a row, each value under the header at the same place. Scripts from
+// before this ignore `append` and answer "Bad row".
+export async function appendRow({ appsScriptUrl }, { tab, token, headers, values }) {
+  const res = await fetch(appsScriptUrl, {
+    method: 'POST',
+    headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+    body: JSON.stringify({ token, sheet: tab, append: true, headers, values }),
+  });
+  if (!res.ok) throw new Error(`Save failed (HTTP ${res.status})`);
+  const data = await res.json();
+  if (!data.ok) {
+    const err = new Error(/bad row/i.test(data.error || '') ? 'OLD_SCRIPT' : data.error || 'Save failed');
+    throw err;
+  }
+  return data;
+}
+
 export async function saveField({ collection, card, key, value, token, columns, headers }) {
   const url = collection.appsScriptUrl;
   if (!url) throw new Error('Editing needs this collection\'s Apps Script URL in src/collections.js.');

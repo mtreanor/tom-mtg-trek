@@ -182,11 +182,13 @@ export function useDecks({ person, set, tabs, sheet, setSheet, token, canEdit, r
     setPrefs((p) => {
       const decks = { ...p.decks, [to]: deckSettings(p, from) };
       delete decks[from];
+      // The renamed deck is remembered here even with no cards (an empty
+      // deck exists only in this browser), and it stays the one picked.
       return {
         ...p,
-        active: sameName(p.active, from) ? to : p.active,
+        active: to,
         decks,
-        empty: p.empty.map((n) => (sameName(n, from) ? to : n)),
+        empty: [...p.empty.filter((n) => !sameName(n, from) && !sameName(n, to)), to],
       };
     });
     return true;

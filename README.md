@@ -104,7 +104,7 @@ roles (ramp, card draw, removal, board wipes, counterspells) against typical tar
 and colored mana symbols against the sources that make them. Printings of the same
 card share one entry. Pick a deck, a format (Commander, 60-card, Limited) and a deck
 size, set how many copies of each card at the bottom (saved to the sheet), then click
-**Analyze** again. A card's **×** takes it out of the deck (in every tab) and analyzes
+**Update**. A card's **×** takes it out of the deck (in every tab) and analyzes
 again right away. Changing decks or copies needs editing unlocked. Each deck's format
 and size are kept in the browser, per person. Roles come from Scryfall's community
 card tags (`scripts/build-roles.mjs`); the targets are in `src/analysis.js`.

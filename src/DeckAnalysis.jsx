@@ -39,7 +39,7 @@ export default function DeckAnalysis({ person, set, decks, canEdit, pending, onU
   const { others } = decks;
   const multiSet = new Set(decks.sheets.map((s) => s.set.key)).size > 1;
 
-  // What the numbers show: taken when the window opens, on Analyze, on
+  // What the numbers show: taken when the window opens, on Update, on
   // switching decks and right after a card is taken out.
   const current = useMemo(() => gather(decks.sheets, deck, decks.legacyCopies), [decks.sheets, deck, decks.legacyCopies]);
   const [applied, setApplied] = useState(null);
@@ -113,7 +113,7 @@ export default function DeckAnalysis({ person, set, decks, canEdit, pending, onU
         <button className="close" aria-label="Close" onClick={close}>×</button>
         <h2>★ {deck}</h2>
         <p className="eyebrow">
-          {person.name}'s deck, from {multiSet ? `all of ${person.name}'s sets` : set.label}. Set how many copies of each card at the bottom, then Analyze.
+          {person.name}'s deck, from {multiSet ? `all of ${person.name}'s sets` : set.label}. Set how many copies of each card at the bottom, then Update.
         </p>
 
         <div className="analysis-controls">
@@ -139,9 +139,9 @@ export default function DeckAnalysis({ person, set, decks, canEdit, pending, onU
             />
           </label>
           <button className={`primary${stale ? ' attention' : ''}`} onClick={run} disabled={others.status !== 'ready'}>
-            Analyze
+            Update
           </button>
-          {stale && <span className="hint">Changes not analyzed yet</span>}
+          {stale && <span className="hint">Click Update to include changes</span>}
         </div>
 
         {others.errors.map((e) => <div key={e} className="notice error">Couldn't load {e}</div>)}

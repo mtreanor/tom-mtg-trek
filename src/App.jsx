@@ -477,7 +477,7 @@ function CollectionView({ collection }) {
                 In deck
               </button>
             </div>
-            <button className="ghost analyze-button" onClick={() => setShowAnalysis(true)}>Analyze</button>
+            <button className="ghost analyze-button" onClick={() => setShowAnalysis(true)}>Deck Details</button>
           </div>
         )}
         <div className="sort-control">

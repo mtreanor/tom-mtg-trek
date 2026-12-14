@@ -1,14 +1,15 @@
 // Decks. Each tab's "Decks" column holds the decks a card is in, with copy
-// counts after "×": "Borg ×2, Klingon". A tab that still has the older
+// counts in curly braces: "Borg {2}, Klingon" (no braces means 1). A tab that still has the older
 // "Starred" checkbox column has one deck, Starred, with copy counts kept in
 // this browser.
 import { FORMATS } from './analysis.js';
 
 export const LEGACY_DECK = 'Starred';
 
-const COUNT = /^(.+?)\s*×\s*(\d+)$|^(.+?)\s+x\s*(\d+)$/i;
+// "Borg {2}"; the older "Borg ×2" still reads.
+const COUNT = /^(.+?)\s*\{\s*(\d+)\s*\}$|^(.+?)\s*×\s*(\d+)$/;
 
-// "Borg ×2, Klingon" -> [{ name: 'Borg', copies: 2 }, { name: 'Klingon', copies: 1 }]
+// "Borg {2}, Klingon" -> [{ name: 'Borg', copies: 2 }, { name: 'Klingon', copies: 1 }]
 // A checkbox's TRUE, left over from the Starred column, means Starred.
 export function parseDecks(raw) {
   const text = String(raw ?? '').trim();
@@ -29,7 +30,7 @@ export function parseDecks(raw) {
 }
 
 export function formatDecks(decks) {
-  return decks.map((d) => (d.copies === 1 ? d.name : `${d.name} ×${d.copies}`)).join(', ');
+  return decks.map((d) => (d.copies === 1 ? d.name : `${d.name} {${d.copies}}`)).join(', ');
 }
 
 export const sameName = (a, b) => a.localeCompare(b, undefined, { sensitivity: 'base' }) === 0;
@@ -51,10 +52,10 @@ export function withDeck(decks, deck, copies) {
   return at >= 0 ? [...decks.slice(0, at), entry, ...decks.slice(at + 1)] : [...decks, entry];
 }
 
-// A name that reads back the same from the sheet: no commas or ×, no leading
+// A name that reads back the same from the sheet: no commas, braces or ×, no leading
 // "=" (a formula), and at least one letter (so it isn't taken for a number or date).
 export function cleanDeckName(raw) {
-  const name = String(raw ?? '').replace(/[,×]/g, ' ').replace(/^[=+\-@\s]+/, '').replace(/\s+/g, ' ').trim().slice(0, 40);
+  const name = String(raw ?? '').replace(/[,×{}]/g, ' ').replace(/^[=+\-@\s]+/, '').replace(/\s+/g, ' ').trim().slice(0, 40);
   if (!/\p{L}/u.test(name) || /^(true|false)$/i.test(name) || COUNT.test(name)) return '';
   return name;
 }

@@ -112,7 +112,7 @@ export function DeckChips({ card, decks, onToggle, pending }) {
             className={`chip${entry ? ' on' : ''}${pending ? ' pending' : ''}`}
             onClick={() => onToggle(d.name)}
           >
-            {entry ? '★' : '☆'} {d.name}{entry && entry.copies !== 1 ? ` ×${entry.copies}` : ''}
+            {entry ? '★' : '☆'} {d.name}{entry && entry.copies !== 1 ? ` {${entry.copies}}` : ''}
           </button>
         );
       })}

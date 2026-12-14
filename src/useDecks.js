@@ -155,7 +155,7 @@ export function useDecks({ person, set, tabs, sheet, setSheet, token, canEdit, r
 
   const createDeck = (raw) => {
     const name = cleanDeckName(raw);
-    if (!name) { toast('Deck names need a letter, and no commas.', 'info'); return ''; }
+    if (!name) { toast('Deck names need a letter, and no commas or braces.', 'info'); return ''; }
     const existing = list.find((d) => sameName(d.name, name));
     if (existing) { setActive(existing.name); return existing.name; }
     setPrefs((p) => ({ ...p, active: name, empty: [...p.empty, name] }));
@@ -168,7 +168,7 @@ export function useDecks({ person, set, tabs, sheet, setSheet, token, canEdit, r
 
   const renameDeck = (from, raw) => {
     const to = cleanDeckName(raw);
-    if (!to) { toast('Deck names need a letter, and no commas.', 'info'); return false; }
+    if (!to) { toast('Deck names need a letter, and no commas or braces.', 'info'); return false; }
     if (sameName(from, to) && from === to) return true;
     if (list.some((d) => sameName(d.name, to) && !sameName(d.name, from))) { toast(`There's already a deck called ${to}.`, 'info'); return false; }
     const cards = members(from);

@@ -90,14 +90,14 @@ takes the deck's name off its cards; the cards stay). **In deck** shows only the
 deck's cards, and the card window has a chip for each deck.
 
 Decks live in each tab's `Decks` column as plain text: the names of the decks a card
-is in, with copy counts after `×`, like `Borg ×2, Klingon`. Deck names need a letter
-and can't contain commas. A tab that still has the older `Starred` checkbox column
+is in, with copy counts in curly braces, like `Borg {2}, Klingon` (no braces means
+1 copy). Deck names need a letter and can't contain commas or braces. A tab that still has the older `Starred` checkbox column
 holds one deck, Starred, with copy counts kept in the browser. To move a tab to
 decks, rename its `Starred` header to `Decks` and remove the checkboxes (select the
 column, then Data → Data validation → Remove all); checked boxes become the Starred
 deck.
 
-**Analyze** opens a window for the active deck that gathers its cards from all of the
+**Deck Details** opens a window for the active deck that gathers its cards from all of the
 person's tabs and shows what matters for balancing it: card count against the deck
 size, lands against a suggested count, average mana value, the mana curve, card types,
 roles (ramp, card draw, removal, board wipes, counterspells) against typical targets,

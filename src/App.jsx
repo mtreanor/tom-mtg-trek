@@ -522,7 +522,7 @@ function CollectionView({ collection }) {
                 <SortHeader k="rarity" className="col-rarity">Rarity</SortHeader>
                 <SortHeader k="number" className="col-number">Card #</SortHeader>
                 <SortHeader k="series" className="col-series">Series</SortHeader>
-                {hasStars && <SortHeader k="starred" className="col-star"><span aria-label={`In ${deck}`} title={`In ${deck}`}>★</span></SortHeader>}
+                {hasStars && <SortHeader k="starred" className="col-star"><span className="star-head" title={`Add cards to ${deck}`}>Add to Deck</span></SortHeader>}
               </tr>
             </thead>
             <tbody>

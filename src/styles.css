@@ -270,8 +270,9 @@ table.cards { width: 100%; border-collapse: collapse; }
 .star.on { color: var(--star, #f5c542); opacity: 1; }
 .star.pending { opacity: .4; }
 .star:disabled { cursor: default; }
-.col-star { width: 44px; text-align: center; }
-.col-star .sort { text-align: center; padding-left: 0; padding-right: 0; }
+.col-star { width: 64px; text-align: center; }
+.col-star .sort { text-align: center; padding-left: 0; padding-right: 0; line-height: 1.2; }
+.star-head { display: inline-block; max-width: 52px; white-space: normal; vertical-align: middle; }
 .modal-title { display: flex; align-items: flex-start; gap: 6px; }
 .star.elsewhere { color: var(--accent); opacity: .8; }
 
@@ -305,7 +306,8 @@ table.cards { width: 100%; border-collapse: collapse; }
 @media (max-width: 760px) {
   /* Room for the star column at the end of each row. */
   table.cards { table-layout: fixed; }
-  .cards td.col-star, .cards th.col-star { width: 34px; padding-left: 2px; padding-right: 4px; }
+  .cards td.col-star, .cards th.col-star { width: 48px; padding-left: 2px; padding-right: 4px; }
+  .star-head { max-width: 40px; }
   .cards .col-owned { width: 52px; }
   .cards td.col-owned { padding-right: 2px; }
   .cards .col-rarity { width: 72px; }

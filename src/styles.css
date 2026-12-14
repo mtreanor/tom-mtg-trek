@@ -278,6 +278,7 @@ table.cards { width: 100%; border-collapse: collapse; }
 /* Decks: the picker in the filter bar, and the chips in the card window. */
 .deck-controls { display: inline-flex; align-items: center; gap: 6px; flex-wrap: wrap; }
 .deck-picker { position: relative; }
+.deck-picker.busy summary { opacity: .6; cursor: progress; }
 .deck-picker summary {
   list-style: none; cursor: pointer; display: inline-flex; align-items: center; gap: 6px; min-height: 37px; max-width: 220px;
   background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius-sm); padding: 6px 26px 6px 10px; position: relative;

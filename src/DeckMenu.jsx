@@ -24,12 +24,13 @@ export function DeckPicker({ decks }) {
   };
   const remove = () => {
     const n = activeCount;
-    const what = n ? `Take ${n === 1 ? 'its 1 card' : `all ${n} cards`} out of ${decks.active}? The cards stay in your list; only the deck goes.` : `Delete ${decks.active}?`;
+    // Until the other tabs load, the count may be short.
+    const what = decks.others.status !== 'ready' ? `Delete ${decks.active}? Its name comes off every card that has it; the cards stay in your list.` : n ? `Take ${n === 1 ? 'its 1 card' : `all ${n} cards`} out of ${decks.active}? The cards stay in your list; only the deck goes.` : `Delete ${decks.active}?`;
     if (window.confirm(what) && decks.deleteDeck(decks.active)) close();
   };
 
   return (
-    <details className="deck-picker" ref={ref} onToggle={(e) => { if (!e.currentTarget.open) setMode(null); }}>
+    <details className={`deck-picker${decks.busy ? ' busy' : ''}`} ref={ref} onToggle={(e) => { if (!e.currentTarget.open) setMode(null); }}>
       <summary title={`Stars add cards to ${decks.active}`}>
         <span className="deck-star" aria-hidden="true">★</span>
         <span className="deck-picker-name">{decks.active}</span>

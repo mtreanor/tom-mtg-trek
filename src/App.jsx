@@ -474,7 +474,7 @@ function CollectionView({ collection }) {
             <DeckPicker decks={decks} />
             <div className="segmented" role="group" aria-label={`Only ${deck}`}>
               <button className={starredOnly ? 'active' : ''} aria-pressed={starredOnly} onClick={() => setStarredOnly((v) => !v)} title={`Show only the cards in ${deck}`}>
-                In deck
+                Deck only
               </button>
             </div>
             <button className="ghost analyze-button" onClick={() => setShowAnalysis(true)}>Deck Details</button>

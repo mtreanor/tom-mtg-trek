@@ -86,7 +86,7 @@ Each person can keep any number of decks. The deck menu in the filter bar (★ a
 deck's name) picks the **active deck**; a row's star adds the card to it or takes it
 out. A filled star means the card is in the active deck, and an outlined colored star
 means it's only in others. The menu also makes, renames and deletes decks (deleting
-takes the deck's name off its cards; the cards stay). **In deck** shows only the active
+takes the deck's name off its cards; the cards stay). **Deck only** shows only the active
 deck's cards, and the card window has a chip for each deck.
 
 Decks live in each tab's `Decks` column as plain text: the names of the decks a card

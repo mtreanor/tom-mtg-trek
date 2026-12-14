@@ -166,7 +166,28 @@ export function useDecks({ person, set, tabs, sheet, setSheet, token, canEdit, r
   const members = (deck) => latest.current.sheets.flatMap((sh) =>
     sh.cards.filter((c) => has(sh.set.key, c, deck)).map((card) => ({ sh, card })));
 
-  const renameDeck = (from, raw) => {
+  // Renaming and deleting change every card in the deck, so they wait until
+  // all of the person's tabs have loaded, and refuse if one couldn't load.
+  const [queued, setQueued] = useState(null); // { kind, deck, raw }
+  const whenLoaded = (action) => {
+    if (others.status === 'ready') return runAction(action);
+    setQueued(action);
+    return true;
+  };
+  useEffect(() => {
+    if (!queued || others.status !== 'ready') return;
+    setQueued(null);
+    runAction(queued);
+  }, [queued, others.status]); // eslint-disable-line react-hooks/exhaustive-deps
+  const runAction = ({ kind, deck, raw }) => {
+    if (others.errors.length) {
+      toast(`Couldn't load ${others.errors.map((e) => e.split(':')[0]).join(' and ')}, so ${deck} wasn't ${kind === 'rename' ? 'renamed' : 'deleted'}. Try ↻ Refresh.`);
+      return false;
+    }
+    return kind === 'rename' ? renameNow(deck, raw) : deleteNow(deck);
+  };
+
+  const renameNow = (from, raw) => {
     const to = cleanDeckName(raw);
     if (!to) { toast('Deck names need a letter, and no commas or braces.', 'info'); return false; }
     if (sameName(from, to) && from === to) return true;
@@ -194,7 +215,7 @@ export function useDecks({ person, set, tabs, sheet, setSheet, token, canEdit, r
     return true;
   };
 
-  const deleteDeck = (deck) => {
+  const deleteNow = (deck) => {
     const cards = members(deck);
     if (cards.length && !canEdit) { onLocked(); return false; }
     for (const { sh, card } of cards) save(sh.set.key, card, withDeck(decksOf(sh.set.key, card), deck, null));
@@ -209,7 +230,9 @@ export function useDecks({ person, set, tabs, sheet, setSheet, token, canEdit, r
   return {
     hasDecks, legacyHere, others, sheets, list, active, setActive, settings, setSettings,
     legacyCopies: prefs.legacyCopies, setLegacyCopies, pending, setCardDeck, toggle,
-    createDeck, renameDeck, deleteDeck, members,
+    createDeck, members, busy: Boolean(queued),
+    renameDeck: (deck, raw) => whenLoaded({ kind: 'rename', deck, raw }),
+    deleteDeck: (deck) => whenLoaded({ kind: 'delete', deck }),
   };
 }
 
